@@ -259,8 +259,9 @@ function loadScript(src){return new Promise((ok,no)=>{const s=document.createEle
 async function firebaseBackend(cfg){
  const v='10.12.2';
  const ld=async u=>{for(let i=0;i<3;i++){try{return await loadScript(u)}catch(e){if(i===2)throw e;await sleep(800*(i+1))}}};
- if(!window.firebase)await ld(`https://www.gstatic.com/firebasejs/${v}/firebase-app-compat.js`);
- if(!window.firebase||!firebase.firestore)await ld(`https://www.gstatic.com/firebasejs/${v}/firestore-compat.js`);
+ const two=async(a,b)=>{try{await ld(a)}catch(e){await ld(b)}};
+ if(!window.firebase)await two('vendor/firebase-app-compat.js',`https://www.gstatic.com/firebasejs/${v}/firebase-app-compat.js`);
+ if(!window.firebase||!firebase.firestore)await two('vendor/firebase-firestore-compat.js',`https://www.gstatic.com/firebasejs/${v}/firestore-compat.js`);
  if(!firebase.apps.length)firebase.initializeApp(cfg);const fs=firebase.firestore();
  return{kind:'cloud',
   async get(p){const s=await fs.doc(p).get();return s.exists?s.data():null},
@@ -343,7 +344,7 @@ function renderLogin(msg){document.documentElement.classList.add('onlogin');
  <button class="btn g w hidden" id="fid" style="margin-top:10px">${ic('faceid')}כניסה עם Face ID</button>
  <p class="xs mute" style="margin:16px 0 0" id="lnote"></p></div></div>`;
  backendReady.then(()=>{const n=$('#lnote');if(!n)return;if(BE.kind==='cloud'){n.textContent='הנתונים מסונכרנים בענן – אפשר להתחבר מכל מכשיר.';return}
-  if(window.FIREBASE_CONFIG){n.innerHTML='<b style="color:var(--dangerInk)">אין חיבור לענן כרגע</b> – בדקו חיבור לאינטרנט. <button class="btn s" id="cretry" style="min-height:36px;margin-top:6px">ניסיון חוזר</button>';$('#cretry').onclick=()=>location.reload()}else n.textContent='הנתונים נשמרים במכשיר הזה.'});
+  if(window.FIREBASE_CONFIG){n.innerHTML='<b style="color:var(--dangerInk)">אין חיבור לענן כרגע</b> – בדקו חיבור לאינטרנט.<span class="xs mute" style="display:block;direction:ltr;text-align:right">'+esc(window.CLOUD_ERR||'')+'</span> <button class="btn s" id="cretry" style="min-height:36px;margin-top:6px">ניסיון חוזר</button>';$('#cretry').onclick=()=>location.reload()}else n.textContent='הנתונים נשמרים במכשיר הזה.'});
  pkAvailable().then(ok=>{const b=$('#fid');if(ok&&b){b.classList.remove('hidden');b.onclick=async()=>{b.disabled=true;const ph=await pkLogin();b.disabled=false;if(!ph){$('#le').textContent='לא נמצא מפתח Face ID. בפעם הראשונה: היכנסו עם מספר הטלפון ← פרופיל ← כניסה מהירה ← הפעלה.';return}
    await backendReady;let prof=null;try{prof=await BE.get('athletes/'+ph)}catch(e){}if(!prof)prof=await local.get('athletes/'+ph);if(!prof){$('#le').textContent='לא נמצאו נתונים למספר הזה';return}
    try{localStorage.setItem('gym/last',ph)}catch(e){}await enter(ph,prof)}}});
@@ -358,7 +359,8 @@ function renderLogin(msg){document.documentElement.classList.add('onlogin');
    prof={phone:p,name:n,created:Date.now(),routines:[],rest:90}; S.phone=p;S.profile=prof;await put('athletes/'+p,prof)}
   try{localStorage.setItem('gym/last',p)}catch(e){}
   await enter(p,prof)}}
-async function enter(p,prof){S.phone=p;S.profile=prof;if(!prof.look){try{const l=JSON.parse(localStorage.getItem('gym/look'));if(l)prof.look=l}catch(e){}}applyLook();try{localStorage.setItem('gym/look',JSON.stringify(getLook()))}catch(e){}S.profile.routines=S.profile.routines||[];S.profile.routines.forEach(r=>{if(!r.id)r.id='r'+Math.random().toString(36).slice(2,9)});S.restDefault=prof.rest||90;
+async function migrateUp(p){if(BE.kind!=='cloud')return;try{const cp=await BE.get('athletes/'+p);const lp=await local.get('athletes/'+p);if(!cp&&lp){await BE.set('athletes/'+p,lp);for(const w of await local.list('athletes/'+p+'/workouts'))if(w&&w.id)await BE.set('athletes/'+p+'/workouts/'+w.id,w);toast('הנתונים מהמכשיר הועלו לענן')}}catch(e){}}
+async function enter(p,prof){await migrateUp(p);S.phone=p;S.profile=prof;if(!prof.look){try{const l=JSON.parse(localStorage.getItem('gym/look'));if(l)prof.look=l}catch(e){}}applyLook();try{localStorage.setItem('gym/look',JSON.stringify(getLook()))}catch(e){}S.profile.routines=S.profile.routines||[];S.profile.routines.forEach(r=>{if(!r.id)r.id='r'+Math.random().toString(36).slice(2,9)});S.restDefault=prof.rest||90;
  let ws=[];try{ws=await BE.list('athletes/'+p+'/workouts')}catch(e){ws=await local.list('athletes/'+p+'/workouts')}
  if(BE.kind==='cloud'&&!ws.length){ws=await local.list('athletes/'+p+'/workouts')}
  S.workouts=ws.filter(Boolean).sort((a,b)=>b.start-a.start);
