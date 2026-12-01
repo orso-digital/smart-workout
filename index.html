@@ -154,7 +154,7 @@ ol.steps{padding-inline-start:22px;margin:8px 0}ol.steps li{margin:6px 0}
 .wkhead b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
 .wex{padding:14px;margin-top:12px}
 .wex .hd{display:flex;align-items:center;gap:10px}
-.wex .hd .th{width:52px;height:40px}
+.wex .hd .th{width:64px;height:48px;padding:0;position:relative;cursor:pointer}.th.play::after{content:'';position:absolute;inset-inline-start:4px;bottom:4px;width:16px;height:16px;border-radius:50%;background:var(--pri) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 7l9 5-9 5z' fill='white'/%3E%3C/svg%3E") center/12px no-repeat;box-shadow:0 1px 3px #0003}
 .wex .hd .nm{flex:1;font-weight:700;color:var(--pri);text-align:start;line-height:1.3}
 table.sets{width:100%;border-collapse:separate;border-spacing:0 6px;margin-top:6px}
 .sets th{font-size:12.5px;color:var(--mute);font-weight:500;text-align:center;padding:0 2px}
@@ -286,7 +286,7 @@ const S={phone:null,profile:null,workouts:[],tab:'workout',grp:'all',type:'all',
 const uPath=()=>'athletes/'+S.phone;
 let profTimer=null;
 function saveProfile(){clearTimeout(profTimer);profTimer=setTimeout(()=>put(uPath(),S.profile),700)}
-function saveActive(){S.profile.active=S.active;keepAwake();try{localStorage.setItem('gym/active/'+S.phone,JSON.stringify(S.active))}catch(e){}saveProfile()}
+function saveActive(){S.profile.active=S.active;keepAwake();if(S.active)renderSnd(curSnd());try{localStorage.setItem('gym/active/'+S.phone,JSON.stringify(S.active))}catch(e){}saveProfile()}
 
 /* ---------- helpers ---------- */
 const fmtD=t=>new Date(t).toLocaleDateString('he-IL',{day:'numeric',month:'short'});
@@ -476,7 +476,7 @@ function vWorkout(){clearInterval(tick);const A=S.active;
  $('#view').innerHTML=`<div class="top"><input class="f" id="wt" value="${esc(A.title)}" aria-label="שם האימון" style="font-size:20px;font-weight:700;height:44px;border-color:transparent;background:transparent;padding:0 4px;flex:1"><button class="btn p" id="fin">סיום</button></div>
  <div class="pad"><div class="wkhead"><div class="card"><span class="xs mute">משך</span><b id="dur">${clock(Date.now()-A.start)}</b></div><div class="card"><span class="xs mute">נפח</span><b>${num(vol(A))} ק״ג</b></div><div class="card"><span class="xs mute">סטים</span><b>${sets}</b></div></div>
  ${A.ex.length?'':`<div class="card empty" style="margin-top:14px">האימון ריק. הוסיפו תרגילים מהמאגר.</div>`}
- ${A.ex.map((e,k)=>{const x=BYID[e.i]||{h:'?'};const prev=lastSets(e.i);return `<div class="card wex"><div class="hd"><div class="th" ${thumb(x)}></div><button class="nm" data-open="${e.i}">${esc(x.h)}</button><button class="iconbtn" data-rm="${k}" aria-label="הסרת תרגיל">${ic('trash')}</button></div>
+ ${A.ex.map((e,k)=>{const x=BYID[e.i]||{h:'?'};const prev=lastSets(e.i);return `<div class="card wex"><div class="hd"><button class="th play" ${thumb(x)} data-open="${e.i}" aria-label="הסבר והדגמה"></button><button class="nm" data-open="${e.i}">${esc(x.h)}</button><button class="iconbtn" data-rm="${k}" aria-label="הסרת תרגיל">${ic('trash')}</button></div>
   <table class="sets"><tr><th>סט</th><th>קודם</th><th>ק״ג</th><th>חזרות</th><th>✓</th></tr>${e.sets.map((s,j)=>`<tr class="${s.done?'done':''}"><td>${j+1}</td><td class="prev">${prev[j]?`${num(+prev[j].w||0)}×${+prev[j].r}`:'—'}</td><td><input inputmode="decimal" data-k="${k}" data-j="${j}" data-f="w" value="${esc(s.w)}" placeholder="${prev[j]?esc(prev[j].w):'0'}" aria-label="משקל סט ${j+1}"></td><td><input inputmode="numeric" data-k="${k}" data-j="${j}" data-f="r" value="${esc(s.r)}" placeholder="${prev[j]?esc(prev[j].r):'0'}" aria-label="חזרות סט ${j+1}"></td><td><button class="chk" data-c="${k}:${j}" aria-label="סימון סט כבוצע">${ic('check')}</button></td></tr>`).join('')}</table>
   <div style="display:flex;gap:8px"><button class="addset" data-as="${k}">+ הוספת סט</button>${e.sets.length>1?`<button class="addset" style="width:auto;padding:0 14px" data-ds="${k}">הסרת סט</button>`:''}</div></div>`}).join('')}
  <button class="btn s w" id="adde" style="margin-top:14px">${ic('plus')}הוספת תרגיל</button>
@@ -539,8 +539,9 @@ function parseLocal(txt){const days=[];let cur=null;
   const wm=line.match(/(\d+(?:[.,]\d+)?)\s*(?:ק["״']?ג|kg|קילו)/i);
   const isHead=!sr&&!wm&&(/^(יום|אימון|day|workout)(?=[\s:\-–]|$)/i.test(line)||/^[A-Eא-ה]['׳]?\s*[:\-–]?$/.test(line)||/[:]$/.test(line)||line.split(/\s+/).length<=3&&!bestMatches(line).length);
   if(isHead){cur={name:line.replace(/[:\-–]\s*$/,'').trim(),ex:[]};days.push(cur);continue}
+  if(!sr&&!wm&&(/^[^:]{1,24}:/.test(line)||/(דקות|דק׳|דק'|שניות|minutes|seconds)/i.test(line)))continue;
   if(!cur){cur={name:'תוכנית אימון',ex:[]};days.push(cur)}
-  const name=line.replace(/(\d+)\s*[x×X\*]\s*(\d+)(\s*[-–]\s*\d+)?/g,' ').replace(/\d+(?:[.,]\d+)?\s*(ק["״']?ג|kg|קילו)/gi,' ').replace(/\d+\s*סטים?|\d+\s*חזרות|סטים|חזרות/g,' ').replace(/\s+/g,' ').trim();
+  const name=line.replace(/\([^)]*\)/g,' ').replace(/(\d+)\s*[x×X\*]\s*(\d+)(\s*[-–]\s*\d+)?/g,' ').replace(/\d+(?:[.,]\d+)?\s*(ק["״']?ג|kg|קילו)/gi,' ').replace(/\d+\s*סטים?|\d+\s*חזרות|סטים|חזרות/g,' ').replace(/\s+/g,' ').trim();
   cur.ex.push({text:line,name,sets:sr?+sr[1]:3,reps:sr?+sr[2]:10,weight:wm?+wm[1].replace(',','.'):null})}
  return days.filter(d=>d.ex.length)}
 async function parseAI(txt,blob){const list=EX.map(x=>x.n).join('\n');
@@ -666,23 +667,40 @@ function openSchedule(){const R=S.profile.routines;const sh=document.createEleme
 /* ---------- sound + keep screen awake ---------- */
 let actx=null,wl=null;
 const optOn=k=>!(S.profile&&S.profile.opts&&S.profile.opts[k]===false);
-function unlockAudio(){try{if(!actx){const A=window.AudioContext||window.webkitAudioContext;if(A)actx=new A()}if(actx&&actx.state==='suspended')actx.resume();
- if(actx){const o=actx.createOscillator(),g=actx.createGain();g.gain.value=0.0001;o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.02)}}catch(e){}}
 const SOUNDS={beep:'צפצוף',bell:'פעמון',chime:'צלצול עולה',digital:'שעון דיגיטלי',gong:'גונג',whistle:'שריקה'};
-function tone(t,f,d,type='sine',vol=.32,f2){const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d*.8);
- g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d+.05)}
-function playSound(k){if(!actx)return;try{if(actx.state==='suspended')actx.resume();const t=actx.currentTime+.03;
- if(k==='bell'){[0,.9].forEach(dt=>{tone(t+dt,880,1.6,'sine',.3);tone(t+dt,2200,.9,'sine',.08);tone(t+dt,1320,1.2,'sine',.1)})}
- else if(k==='chime'){[1047,1319,1568,2093].forEach((f,i)=>tone(t+i*.13,f,.55,'triangle',.25))}
- else if(k==='digital'){for(let r=0;r<2;r++)for(let i=0;i<4;i++)tone(t+r*.7+i*.11,2400,.07,'square',.08)}
- else if(k==='gong'){tone(t,150,2.8,'sine',.45);tone(t,225,2.2,'sine',.2);tone(t,301,1.6,'sine',.12)}
- else if(k==='whistle'){tone(t,1800,.35,'sine',.22,2600);tone(t+.45,1800,.6,'sine',.22,2600)}
- else{for(let i=0;i<3;i++){const last=i===2;tone(t+i*.32,last?1175:880,last?.38:.16,'sine',.35)}}}catch(e){}}
-function beep(){if(!optOn('sound')||!actx)return;playSound((S.profile&&S.profile.opts&&S.profile.opts.snd)||'beep')}
+const SND_DUR={beep:1.1,bell:2.6,chime:1.1,digital:1.5,gong:3,whistle:1.3};
+function tone(c,t,f,d,type='sine',vol=.32,f2){const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d*.8);
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.05)}
+function buildSound(c,k,t){
+ if(k==='bell'){[0,.9].forEach(dt=>{tone(c,t+dt,880,1.6,'sine',.3);tone(c,t+dt,2200,.9,'sine',.08);tone(c,t+dt,1320,1.2,'sine',.1)})}
+ else if(k==='chime'){[1047,1319,1568,2093].forEach((f,i)=>tone(c,t+i*.13,f,.55,'triangle',.25))}
+ else if(k==='digital'){for(let r=0;r<2;r++)for(let i=0;i<4;i++)tone(c,t+r*.7+i*.11,2400,.07,'square',.08)}
+ else if(k==='gong'){tone(c,t,150,2.8,'sine',.45);tone(c,t,225,2.2,'sine',.2);tone(c,t,301,1.6,'sine',.12)}
+ else if(k==='whistle'){tone(c,t,1800,.35,'sine',.22,2600);tone(c,t+.45,1800,.6,'sine',.22,2600)}
+ else{for(let i=0;i<3;i++){const last=i===2;tone(c,t+i*.32,last?1175:880,last?.38:.16,'sine',.35)}}}
+/* sounds are pre-rendered to WAV and played through an <audio> element: this works on iPhone
+   (also in silent mode on recent iOS) once the element was unlocked by a tap */
+const sndURL={};let audioEl=null;
+function wavURL(buf){const ch=buf.getChannelData(0),n=ch.length,b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,buf.sampleRate,true);v.setUint32(28,buf.sampleRate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,ch[i]*1.6));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true)}return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+async function renderSnd(k){if(sndURL[k])return sndURL[k];const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!O)return null;
+ const rate=44100,c=new O(1,Math.ceil(rate*(SND_DUR[k]||1.5)),rate);buildSound(c,k,0.02);const buf=await c.startRendering();sndURL[k]=wavURL(buf);return sndURL[k]}
+const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+const curSnd=()=>(S.profile&&S.profile.opts&&S.profile.opts.snd)||'beep';
+function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ try{if(!audioEl){audioEl=new Audio();audioEl.setAttribute('playsinline','');audioEl.preload='auto'}
+  if(!audioEl.dataset.ok){audioEl.src=SILENT;const pr=audioEl.play();if(pr)pr.then(()=>{audioEl.dataset.ok=1}).catch(()=>{})}}catch(e){}
+ try{if(!actx){const A=window.AudioContext||window.webkitAudioContext;if(A)actx=new A()}if(actx&&actx.state==='suspended')actx.resume()}catch(e){}
+ renderSnd(curSnd())}
+function playWebAudio(k){if(!actx)return;try{if(actx.state==='suspended')actx.resume();buildSound(actx,k,actx.currentTime+.03)}catch(e){}}
+function playSound(k){if(sndURL[k]&&audioEl){try{audioEl.src=sndURL[k];audioEl.currentTime=0;audioEl.volume=1;const pr=audioEl.play();if(pr)pr.catch(()=>playWebAudio(k));return}catch(e){}}playSoundAsync(k)}
+async function playSoundAsync(k){try{const u=await renderSnd(k);if(u&&audioEl){audioEl.src=u;audioEl.currentTime=0;audioEl.volume=1;await audioEl.play();return}}catch(e){}playWebAudio(k)}
+function beep(){if(!optOn('sound'))return;playSound(curSnd())}
 /* alarm: rings until stopped (max 60s) */
-const SND_LEN={beep:1.1,bell:1.9,chime:1,digital:1.5,gong:3,whistle:1.3};
+const SND_LEN={beep:1.1,bell:2.2,chime:1,digital:1.5,gong:3,whistle:1.3};
 let alarmT=null,alarmEnd=null;
-function startAlarm(){stopAlarm();const k=(S.profile&&S.profile.opts&&S.profile.opts.snd)||'beep';
+function startAlarm(){stopAlarm();const k=curSnd();
  const loop=()=>{if(optOn('sound'))playSound(k);try{navigator.vibrate&&navigator.vibrate([350,150,350])}catch(e){}};loop();alarmT=setInterval(loop,(SND_LEN[k]||1.2)*1000+350);alarmEnd=setTimeout(stopAlarm,60000);
  const w=$('#restw');if(w){w.innerHTML=`<div class="rest"><div class="card alarm" id="alarm" role="alert"><span class="ring">${ic('clock')}</span><b style="font-size:17px;flex:1;line-height:1.3">המנוחה נגמרה – לסט הבא!</b><button class="btn" id="astop" style="min-height:44px;background:var(--card);color:var(--lavInk);font-weight:700;box-shadow:var(--shadow)">עצירה</button></div></div>`;
   $('#alarm').onclick=stopAlarm}}
@@ -706,7 +724,7 @@ function openWorkoutView(id){const w=S.workouts.find(x=>x.id===id);if(!w)return;
  const close=()=>{m.remove();document.body.style.overflow=''};
  m.innerHTML=`<div class="wrap"><div class="top" style="background:var(--bg)"><button class="iconbtn" id="xb" aria-label="חזרה">${ic('back')}</button><h1 style="font-size:20px">${esc(w.title)}</h1><button class="iconbtn" id="del" aria-label="מחיקת אימון">${ic('trash')}</button></div><div class="pad">
  <p class="mute" style="margin:0 0 12px">${fmtDL(w.start)} · ${w.end?dur(w.end-w.start):''} · ${num(vol(w))} ק״ג נפח</p>
- ${w.ex.map(e=>{const x=BYID[e.i]||{h:'?'};return `<div class="card wex"><div class="hd"><div class="th" ${thumb(x)}></div><button class="nm" data-open="${e.i}">${esc(x.h)}</button></div><table class="sets"><tr><th>סט</th><th>משקל</th><th>חזרות</th></tr>${e.sets.map((s,j)=>`<tr><td>${j+1}</td><td>${num(+s.w||0)} ק״ג</td><td>${+s.r}</td></tr>`).join('')}</table></div>`}).join('')}
+ ${w.ex.map(e=>{const x=BYID[e.i]||{h:'?'};return `<div class="card wex"><div class="hd"><button class="th play" ${thumb(x)} data-open="${e.i}" aria-label="הסבר והדגמה"></button><button class="nm" data-open="${e.i}">${esc(x.h)}</button></div><table class="sets"><tr><th>סט</th><th>משקל</th><th>חזרות</th></tr>${e.sets.map((s,j)=>`<tr><td>${j+1}</td><td>${num(+s.w||0)} ק״ג</td><td>${+s.r}</td></tr>`).join('')}</table></div>`}).join('')}
  <button class="btn s w" id="again" style="margin-top:14px">חזרה על האימון הזה</button></div></div>`;
  m.querySelector('#xb').onclick=close;
  m.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openEx(+b.dataset.open));
@@ -844,7 +862,8 @@ function vProfile(){const p=S.profile;
  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{S.restDefault=+b.dataset.s;p.rest=S.restDefault;saveProfile();document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===b))});
  $('#wipe').onclick=wipeAll;
  document.querySelectorAll('[data-opt]').forEach(c=>c.onchange=()=>{p.opts=Object.assign({},p.opts||{},{[c.dataset.opt]:c.checked});saveProfile();keepAwake()});
- document.querySelectorAll('[data-snd]').forEach(b=>b.onclick=()=>{p.opts=Object.assign({},p.opts||{},{snd:b.dataset.snd});saveProfile();document.querySelectorAll('[data-snd]').forEach(x=>x.classList.toggle('on',x===b));unlockAudio();setTimeout(()=>playSound(b.dataset.snd),60)});
+ Object.keys(SOUNDS).forEach(k=>renderSnd(k));
+ document.querySelectorAll('[data-snd]').forEach(b=>b.onclick=()=>{p.opts=Object.assign({},p.opts||{},{snd:b.dataset.snd});saveProfile();document.querySelectorAll('[data-snd]').forEach(x=>x.classList.toggle('on',x===b));unlockAudio();playSound(b.dataset.snd)});
  $('#lo').onclick=()=>{try{localStorage.removeItem('gym/last')}catch(e){}S.phone=null;S.profile=null;S.workouts=[];S.active=null;S.tab='workout';stopRest();renderLogin()}}
 
 
