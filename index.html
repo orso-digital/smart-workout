@@ -25,7 +25,7 @@
 --bg:light-dark(#f6f4fb,#16131d);--card:light-dark(#fff,#211d2b);--ink:light-dark(#29243d,#efecf7);--mute:light-dark(#6f6987,#a7a1bb);--line:light-dark(#e8e3f4,#332d41);
 --pri:light-dark(#8f7ee6,#b3a6f5);--priInk:light-dark(#2e2656,#ffffff);--g1:light-dark(#d8cffd,#4d4386);--g2:light-dark(#c9e6f8,#2f5f7a);--g3:light-dark(#cdeedf,#2e5f4a);--b1:light-dark(#ece6fe,#231d33);--b2:light-dark(#e3f3fb,#1a2430);--b3:light-dark(#fbe9ef,#2a1c26);--grad:linear-gradient(120deg,var(--g1),var(--g2) 55%,var(--g3));--lav:light-dark(#ece8fb,#2e2843);--lavInk:light-dark(#5b4bb3,#c9bfff);
 --sky:light-dark(#e0f1fa,#1e3140);--skyInk:light-dark(#2f7ea8,#9fd3ef);--mint:light-dark(#dff4ea,#1c3329);--mintInk:light-dark(#2d8660,#9be0bf);
---blush:light-dark(#fbe5ec,#3a2230);--blushInk:light-dark(#b9506f,#f3afc4);--body:light-dark(#e6e1f1,#3a3449);--shadow:0 1px 2px #2a1f5510,0 6px 20px #2a1f550d}
+--blush:light-dark(#fbe5ec,#3a2230);--blushInk:light-dark(#b9506f,#f3afc4);--danger:light-dark(#fbe5ec,#3a2230);--dangerInk:light-dark(#b9506f,#f3afc4);--body:light-dark(#e6e1f1,#3a3449);--shadow:0 1px 2px #2a1f5510,0 6px 20px #2a1f550d}
 :root.dk{color-scheme:dark;--shadow:none}
 :root.flat{--grad:var(--g1)}:root.flat body{background-image:none}
 
@@ -57,7 +57,7 @@ button{cursor:pointer;border:0;background:none}
 .btn.p{background:var(--grad);color:var(--priInk);box-shadow:0 4px 14px color-mix(in srgb,var(--pri) 22%,transparent)}
 .btn.s{background:var(--lav);color:var(--lavInk)}
 .btn.g{border:1px solid var(--line);background:var(--card)}
-.btn.d{background:var(--blush);color:var(--blushInk)}
+.btn.d{background:var(--danger);color:var(--dangerInk)}
 .btn.w{width:100%}
 .ico{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .iconbtn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--mute)}
@@ -81,7 +81,7 @@ h2{font-size:19px;margin:22px 0 10px;font-weight:700}
 .logo{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(135deg,var(--lav),var(--sky));margin-bottom:16px}
 .login h1{font-size:30px;margin:0 0 6px;line-height:1.1}
 .stack>*+*{margin-top:12px}
-.err{color:var(--blushInk);font-size:14px;min-height:20px}
+.err{color:var(--dangerInk);font-size:14px;min-height:20px}
 /* chips */
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -185,6 +185,7 @@ tr.done .chk{background:light-dark(#9fdcc0,#3f8f6c);color:light-dark(#1f5c42,#ff
 .modal h3{margin:0 0 8px;font-size:20px}
 .toast{position:fixed;top:14px;inset-inline:0;margin:auto;width:max-content;max-width:90%;z-index:70;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14.5px}
 .sync{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;border-radius:999px;background:var(--sky);color:var(--skyInk)}
+.obg{background:linear-gradient(135deg,var(--lav),var(--sky))}:root.flat .obg{background:var(--lav)}
 .sync.loc{background:var(--blush);color:var(--blushInk)}
 .more{display:block;margin:14px auto}
 .hidden{display:none!important}
@@ -622,11 +623,11 @@ function schedCard(){const sc=S.profile.schedule;
  if(!sc)return `<button class="card row" id="sch" style="padding:16px;display:flex;gap:12px;align-items:center;width:100%;text-align:start;background:var(--sky)">${ic('clock')}<div style="flex:1"><b>תכנון שבועי</b><div class="xs mute">בחרו ימי אימון וסדר תוכניות מתחלף – למשל A·B·A ובשבוע הבא B·A·B</div></div>${ic('back','mute')}</button>`;
  const tp=todayPlan(),done=didOn(Date.now()),nx=nextPlan(),ws=wkStart(Date.now());
  const strip=[0,1,2,3,4,5,6].map(i=>{const t=addD(ws,i),r=planFor(t),isT=t===day0(Date.now()),ok=didOn(t);return `<div style="flex:1;text-align:center;padding:8px 2px;border-radius:12px;${isT?'background:var(--card);box-shadow:var(--shadow)':''}"><div class="xs mute">${DS[i]}</div><div style="font-weight:700;font-size:14px;min-height:21px;color:${r&&!r.missed?'var(--lavInk)':'var(--mute)'}">${r?(r.missed?'<span class="xs">דילוג</span>':esc(short(r.name))):'·'}</div><div style="height:16px">${ok?`<span style="color:var(--mintInk)">${ic('check')}</span>`:''}</div></div>`}).join('');
- return `<div class="card" style="padding:16px;background:linear-gradient(135deg,var(--lav),var(--sky))">
+ return `<div class="card obg" style="padding:16px">
  <div style="display:flex;align-items:center;gap:8px"><div style="flex:1"><div class="xs mute">היום · יום ${DN[new Date().getDay()]}</div><div style="font-size:21px;font-weight:800;line-height:1.25">${tp?esc(tp.name):'יום מנוחה'}</div>
- <div class="xs mute">${tp?(done?'האימון של היום בוצע ✓':`${tp.ex.length} תרגילים`):nx?`הבא: יום ${DN[new Date(nx.t).getDay()]} – ${esc(nx.r.name)}`:''}</div></div><button class="iconbtn" id="sch" aria-label="עריכת התכנון">${ic('edit')}</button></div>
+ <div class="xs mute">${tp?(done?'האימון של היום בוצע ✓':`${tp.ex.length===1?'תרגיל אחד':tp.ex.length+' תרגילים'}`):nx?`הבא: יום ${DN[new Date(nx.t).getDay()]} – ${esc(nx.r.name)}`:''}</div></div><button class="iconbtn" id="sch" aria-label="עריכת התכנון">${ic('edit')}</button></div>
  ${tp&&!done?`<button class="btn p w" id="sgo" style="margin-top:12px;height:50px">${ic('play')}התחלת ${esc(tp.name)}</button>`:''}
- <div style="display:flex;gap:2px;margin-top:12px;background:#ffffff80;border-radius:14px;padding:4px">${strip}</div></div>`}
+ <div style="display:flex;gap:2px;margin-top:12px;background:color-mix(in srgb,var(--card) 60%,transparent);border-radius:14px;padding:4px">${strip}</div></div>`}
 function short(n){const m=n.match(/(?:אימון|תוכנית|יום|workout|day)\s*([A-Za-zא-ת0-9]{1,2})(?=\s|$|[–\-:])/i);return m?m[1]:n.split(/\s+/).slice(0,2).join(' ').slice(0,8)}
 function bindSched(){const b=document.getElementById('sch');if(b)b.onclick=openSchedule;const g=document.getElementById('sgo');if(g)g.onclick=()=>{const r=todayPlan();if(r)newWorkout(r.name,null,r.ex,r.id)}}
 function openSchedule(){const R=S.profile.routines;const sh=document.createElement('div');sh.className='sheet';$('#layer').appendChild(sh);document.body.style.overflow='hidden';
@@ -765,13 +766,13 @@ function bodyModal(){const p=S.profile;const m=document.createElement('div');m.c
 
 
 /* ---------- appearance ---------- */
-const PALS={lilac:['לילך','#8f7ee6','#5fb0de','#4fbf94'],sky:['תכלת','#5fb0de','#4fbf94','#8f7ee6'],mint:['מנטה','#4fbf94','#5fb0de','#8f7ee6'],pink:['ורוד','#ee8fb0','#8f7ee6','#5fb0de'],peach:['אפרסק','#f2a37a','#ee8fb0','#8f7ee6'],mono:['אפור','#8a8fa3','#a3a8b8','#b9bccb']};
+const PALS={lilac:['לילך','#8f7ee6','#5fb0de','#4fbf94','#ee8fb0'],sky:['תכלת','#5fb0de','#4fbf94','#8f7ee6','#ee8fb0'],mint:['מנטה','#4fbf94','#5fb0de','#8f7ee6','#f2a37a'],pink:['ורוד','#ee8fb0','#8f7ee6','#5fb0de','#f2a37a'],peach:['אפרסק','#f2a37a','#ee8fb0','#8f7ee6','#e9c46a'],mono:['אפור','#8a8fa3','#a3a8b8','#b9bccb','#9ea2b3']};
 const defLook={mode:'light',pal:'lilac',ombre:true};
 function getLook(){let l=null;if(S.profile&&S.profile.look)l=S.profile.look;else{try{l=JSON.parse(localStorage.getItem('gym/look'))}catch(e){}}return Object.assign({},defLook,l||{})}
 let mq=null;
 function applyLook(L){L=L||getLook();const r=document.documentElement;
  const dark=L.mode==='dark'||(L.mode==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);r.classList.toggle('dk',dark);r.classList.toggle('flat',!L.ombre);
- const c=PALS[L.pal]?PALS[L.pal].slice(1):[L.pal,L.pal,L.pal];const [A,B,Cc]=c;const mix=(x,p,w)=>`color-mix(in srgb,${x} ${p}%,${w})`;
+ const c=PALS[L.pal]?PALS[L.pal].slice(1):[L.pal,L.pal,L.pal,L.pal];const [A,B,Cc,D]=c;const mix=(x,p,w)=>`color-mix(in srgb,${x} ${p}%,${w})`;
  const set=(k,v)=>r.style.setProperty(k,v);
  set('--pri',`light-dark(${mix(A,88,'black')},${mix(A,78,'white')})`);
  set('--lav',`light-dark(${mix(A,15,'white')},${mix(A,22,'#16131d')})`);
@@ -780,6 +781,8 @@ function applyLook(L){L=L||getLook();const r=document.documentElement;
  set('--g2',`light-dark(${mix(PALS[L.pal]?B:A,30,'white')},${mix(PALS[L.pal]?B:A,48,'#16131d')})`);
  set('--g3',`light-dark(${mix(PALS[L.pal]?Cc:A,28,'white')},${mix(PALS[L.pal]?Cc:A,42,'#16131d')})`);
  set('--b1',`light-dark(${mix(A,13,'white')},${mix(A,14,'#16131d')})`);set('--b2',`light-dark(${mix(B,11,'white')},${mix(B,12,'#16131d')})`);set('--b3',`light-dark(${mix(Cc,10,'white')},${mix(Cc,10,'#16131d')})`);
+ const tint=(k,x)=>{set('--'+k,`light-dark(${mix(x,16,'white')},${mix(x,24,'#16131d')})`);set('--'+k+'Ink',`light-dark(${mix(x,62,'black')},${mix(x,55,'white')})`)};
+ const cust=!PALS[L.pal];tint('sky',cust?A:B);tint('mint',cust?A:Cc);tint('blush',cust?A:D);
  const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=dark?'#16131d':'#f6f4fb';
  if(L.mode==='auto'&&!mq){mq=matchMedia('(prefers-color-scheme: dark)');mq.addEventListener('change',()=>applyLook())}}
 function saveLook(L){if(S.profile){S.profile.look=L;saveProfile()}try{localStorage.setItem('gym/look',JSON.stringify(L))}catch(e){}applyLook(L)}
