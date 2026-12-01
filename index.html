@@ -255,12 +255,13 @@ function claudeBackend(db){return{kind:'cloud',
  async set(p,d){await db.doc(p).set(JSON.parse(JSON.stringify(d)))},
  async del(p){await db.doc(p).delete()},
  async list(c){const s=await db.collection(c).orderBy('start','desc').limit(1000).get();return s.docs.map(d=>JSON.parse(JSON.stringify(d.data())))}}}
-function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;const t=setTimeout(()=>no(new Error('timeout '+src)),15000);s.onload=()=>{clearTimeout(t);ok()};s.onerror=()=>{clearTimeout(t);s.remove();no(new Error('load '+src))};document.head.appendChild(s)})}
 async function firebaseBackend(cfg){
  const v='10.12.2';
- await loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-app-compat.js`);
- await loadScript(`https://www.gstatic.com/firebasejs/${v}/firestore-compat.js`);
- firebase.initializeApp(cfg);const fs=firebase.firestore();
+ const ld=async u=>{for(let i=0;i<3;i++){try{return await loadScript(u)}catch(e){if(i===2)throw e;await sleep(800*(i+1))}}};
+ if(!window.firebase)await ld(`https://www.gstatic.com/firebasejs/${v}/firebase-app-compat.js`);
+ if(!window.firebase||!firebase.firestore)await ld(`https://www.gstatic.com/firebasejs/${v}/firestore-compat.js`);
+ if(!firebase.apps.length)firebase.initializeApp(cfg);const fs=firebase.firestore();
  return{kind:'cloud',
   async get(p){const s=await fs.doc(p).get();return s.exists?s.data():null},
   async set(p,d){await fs.doc(p).set(JSON.parse(JSON.stringify(d)))},
@@ -268,7 +269,7 @@ async function firebaseBackend(cfg){
   async list(c){const s=await fs.collection(c).orderBy('start','desc').limit(1000).get();return s.docs.map(d=>d.data())}}}
 let BE=local, sampleFn=null, rawDb=null;
 const backendReady=(async()=>{
- try{if(window.FIREBASE_CONFIG){BE=await firebaseBackend(window.FIREBASE_CONFIG);return}}catch(e){console.warn('firebase failed',e)}
+ try{if(window.FIREBASE_CONFIG){BE=await firebaseBackend(window.FIREBASE_CONFIG);return}}catch(e){console.warn('firebase failed',e);window.CLOUD_ERR=String(e&&e.message||e);if(window.FIREBASE_CONFIG)return}
  try{if(window.claude&&window.claude.use){
   const db=await Promise.race([window.claude.use('db'),sleep(8000).then(()=>null)]);
   if(db){rawDb=db;BE=claudeBackend(db)}
@@ -341,13 +342,15 @@ function renderLogin(msg){document.documentElement.classList.add('onlogin');
  <div class="err" id="le">${esc(msg||'')}</div><button class="btn p w" id="lb">המשך</button></form>
  <button class="btn g w hidden" id="fid" style="margin-top:10px">${ic('faceid')}כניסה עם Face ID</button>
  <p class="xs mute" style="margin:16px 0 0" id="lnote"></p></div></div>`;
- backendReady.then(()=>{$('#lnote')&&($('#lnote').textContent=BE.kind==='cloud'?'הנתונים מסונכרנים בענן – אפשר להתחבר מכל מכשיר.':'הנתונים נשמרים במכשיר הזה.')});
- pkAvailable().then(ok=>{const b=$('#fid');let has=false;try{for(let i=0;i<localStorage.length;i++)if(localStorage.key(i).startsWith('gym/pk/'))has=true}catch(e){}if(ok&&b&&has){b.classList.remove('hidden');b.onclick=async()=>{b.disabled=true;const ph=await pkLogin();b.disabled=false;if(!ph){$('#le').textContent='הזיהוי לא הצליח. אפשר להיכנס עם מספר הטלפון.';return}
+ backendReady.then(()=>{const n=$('#lnote');if(!n)return;if(BE.kind==='cloud'){n.textContent='הנתונים מסונכרנים בענן – אפשר להתחבר מכל מכשיר.';return}
+  if(window.FIREBASE_CONFIG){n.innerHTML='<b style="color:var(--dangerInk)">אין חיבור לענן כרגע</b> – בדקו חיבור לאינטרנט. <button class="btn s" id="cretry" style="min-height:36px;margin-top:6px">ניסיון חוזר</button>';$('#cretry').onclick=()=>location.reload()}else n.textContent='הנתונים נשמרים במכשיר הזה.'});
+ pkAvailable().then(ok=>{const b=$('#fid');if(ok&&b){b.classList.remove('hidden');b.onclick=async()=>{b.disabled=true;const ph=await pkLogin();b.disabled=false;if(!ph){$('#le').textContent='לא נמצא מפתח Face ID. בפעם הראשונה: היכנסו עם מספר הטלפון ← פרופיל ← כניסה מהירה ← הפעלה.';return}
    await backendReady;let prof=null;try{prof=await BE.get('athletes/'+ph)}catch(e){}if(!prof)prof=await local.get('athletes/'+ph);if(!prof){$('#le').textContent='לא נמצאו נתונים למספר הזה';return}
    try{localStorage.setItem('gym/last',ph)}catch(e){}await enter(ph,prof)}}});
  let needName=false;
  $('#lf').onsubmit=async ev=>{ev.preventDefault();const p=normPhone($('#ph').value);if(!p){$('#le').textContent='יש להזין מספר טלפון תקין, לדוגמה 0501234567';return}
   $('#lb').disabled=true;$('#lb').textContent='מתחבר…';await backendReady;
+  if(window.FIREBASE_CONFIG&&BE.kind!=='cloud'){$('#le').textContent='אין חיבור לענן, ולכן הנתונים שלך לא נטענו. בדקו אינטרנט ולחצו "ניסיון חוזר".';$('#lb').disabled=false;$('#lb').textContent='המשך';return}
   let prof=null;try{prof=await BE.get('athletes/'+p)}catch(e){prof=await local.get('athletes/'+p)}
   if(!prof){prof=await local.get('athletes/'+p)}
   if(!prof){if(!needName){needName=true;$('#nmw').classList.remove('hidden');$('#nm').focus();$('#lb').disabled=false;$('#lb').textContent='יצירת חשבון';$('#le').textContent='מספר חדש – נשאר רק שם';return}
