@@ -346,13 +346,13 @@ function renderLogin(msg){document.documentElement.classList.add('onlogin');
  backendReady.then(()=>{const n=$('#lnote');if(!n)return;if(BE.kind==='cloud'){n.textContent='הנתונים מסונכרנים בענן – אפשר להתחבר מכל מכשיר.';return}
   if(window.FIREBASE_CONFIG){n.innerHTML='<b style="color:var(--dangerInk)">אין חיבור לענן כרגע</b> – בדקו חיבור לאינטרנט.<span class="xs mute" style="display:block;direction:ltr;text-align:right">'+esc(window.CLOUD_ERR||'')+'</span> <button class="btn s" id="cretry" style="min-height:36px;margin-top:6px">ניסיון חוזר</button>';$('#cretry').onclick=()=>location.reload()}else n.textContent='הנתונים נשמרים במכשיר הזה.'});
  pkAvailable().then(ok=>{const b=$('#fid');if(ok&&b){b.classList.remove('hidden');b.onclick=async()=>{b.disabled=true;const ph=await pkLogin();b.disabled=false;if(!ph){$('#le').textContent='לא נמצא מפתח Face ID. בפעם הראשונה: היכנסו עם מספר הטלפון ← פרופיל ← כניסה מהירה ← הפעלה.';return}
-   await backendReady;let prof=null;try{prof=await BE.get('athletes/'+ph)}catch(e){}if(!prof)prof=await local.get('athletes/'+ph);if(!prof){$('#le').textContent='לא נמצאו נתונים למספר הזה';return}
+   await backendReady;let prof=null;try{prof=await BE.get('athletes/'+ph)}catch(e){$('#le').textContent='שגיאה בחיבור לענן: '+(e&&e.message||e);return}if(!prof)prof=await local.get('athletes/'+ph);if(!prof){$('#le').textContent='לא נמצאו נתונים למספר הזה';return}
    try{localStorage.setItem('gym/last',ph)}catch(e){}await enter(ph,prof)}}});
  let needName=false;
  $('#lf').onsubmit=async ev=>{ev.preventDefault();const p=normPhone($('#ph').value);if(!p){$('#le').textContent='יש להזין מספר טלפון תקין, לדוגמה 0501234567';return}
   $('#lb').disabled=true;$('#lb').textContent='מתחבר…';await backendReady;
   if(window.FIREBASE_CONFIG&&BE.kind!=='cloud'){$('#le').textContent='אין חיבור לענן, ולכן הנתונים שלך לא נטענו. בדקו אינטרנט ולחצו "ניסיון חוזר".';$('#lb').disabled=false;$('#lb').textContent='המשך';return}
-  let prof=null;try{prof=await BE.get('athletes/'+p)}catch(e){prof=await local.get('athletes/'+p)}
+  let prof=null;try{prof=await BE.get('athletes/'+p)}catch(e){if(BE.kind==='cloud'){$('#le').textContent='שגיאה בחיבור לענן: '+(e&&e.message||e);$('#lb').disabled=false;$('#lb').textContent='המשך';return}prof=await local.get('athletes/'+p)}
   if(!prof){prof=await local.get('athletes/'+p)}
   if(!prof){if(!needName){needName=true;$('#nmw').classList.remove('hidden');$('#nm').focus();$('#lb').disabled=false;$('#lb').textContent='יצירת חשבון';$('#le').textContent='מספר חדש – נשאר רק שם';return}
    const n=$('#nm').value.trim();if(!n){$('#le').textContent='נא להזין שם';$('#lb').disabled=false;$('#lb').textContent='יצירת חשבון';return}
