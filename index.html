@@ -41,7 +41,7 @@ h1,.top h1,.login h1{font-weight:700;letter-spacing:-.3px}h2,h3{font-weight:600}
 .brand{font-family:Michroma,Heebo,sans-serif;font-weight:400;letter-spacing:.5px;direction:ltr;display:inline-flex;align-items:center;gap:8px;background:linear-gradient(90deg,#8b78e6 0%,#5fb0de 38%,#4fbf94 68%,#ee8fb0 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .brand svg{flex:none}
 .login h1.brand{font-family:Michroma,Heebo,sans-serif;font-weight:400;font-size:clamp(20px,6.4vw,28px);line-height:1.15;margin:0 0 8px}
-.brandbar{padding:calc(14px + env(safe-area-inset-top)) 18px 0;font-size:14px;font-weight:700}
+.brandbar{padding:calc(8px + env(safe-area-inset-top)) 18px 0;font-size:14px;font-weight:700}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 html{background:var(--bg)}
@@ -364,7 +364,7 @@ async function enter(p,prof){S.phone=p;S.profile=prof;if(!prof.look){try{const l
 
 /* ---------- shell ---------- */
 function renderShell(){document.documentElement.classList.remove('onlogin');
- $('#root').innerHTML=`<div class="app"><div class="brandbar"><span class="brand"><img src="logo.png" alt="" style="width:1.15em;height:1.15em;display:block">SMART WORKOUT</span></div><div id="view"></div></div><nav class="nav"><div>
+ $('#root').innerHTML=`<div class="app"><div class="brandbar"><span class="brand"><img src="logo.png" alt="" style="width:38px;height:38px;display:block;margin-inline-start:-4px">SMART WORKOUT</span></div><div id="view"></div></div><nav class="nav"><div>
  ${[['workout','אימון','dumb'],['library','תרגילים','list'],['progress','התקדמות','chart'],['profile','פרופיל','user']].map(([k,l,i])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${ic(i)}${l}</button>`).join('')}</div></nav><div id="restw"></div><div id="layer"></div>`;
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));renderView();scrollTo(0,0)});
  renderView();renderRest()}
