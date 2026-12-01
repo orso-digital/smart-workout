@@ -185,6 +185,12 @@ tr.done .chk{background:light-dark(#9fdcc0,#3f8f6c);color:light-dark(#1f5c42,#ff
 .rest{position:fixed;bottom:88px;inset-inline:0;z-index:25;display:flex;justify-content:center;padding:0 12px}
 .rest .card{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;width:min(420px,100%);overflow:hidden;position:relative}
 .rest .bar{position:absolute;inset-block-end:0;inset-inline-start:0;height:4px;background:var(--grad)}
+.rest .rcard{gap:14px;padding:12px 14px;border:2px solid var(--g1);border-radius:22px;background:var(--card)}
+.rest .rwrap{position:relative;width:78px;height:78px;flex:none}.rest .rwrap svg{width:78px;height:78px;display:block}
+.rest .rbg{fill:none;stroke:var(--lav);stroke-width:8}.rest .rfg{fill:none;stroke:var(--pri);stroke-width:8;stroke-linecap:round;stroke-dasharray:226.2;transition:stroke-dashoffset .25s linear}
+.rest .rwrap b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:19px;color:var(--lavInk);direction:ltr}
+.rest .rcol{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}.rest .rlbl{color:var(--lavInk);font-weight:600;font-size:15px}
+.rest .rbtns{display:flex;gap:8px}.rest .rbtn{min-height:38px;padding:0 12px;background:var(--lav);color:var(--lavInk);border:0;border-radius:12px;font-weight:600;font-size:15px;cursor:pointer}.rest .rskip{background:var(--blush);color:var(--blushInk)}
 .rest .alarm{background:var(--grad);animation:ashake 1.2s ease-in-out infinite}.rest .alarm b{font-size:17px}.rest .ring{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--card);color:var(--pri)}@keyframes ashake{0%,100%{transform:none}10%,30%{transform:rotate(-1.2deg)}20%,40%{transform:rotate(1.2deg)}50%{transform:none}}@media(prefers-reduced-motion:reduce){.rest .alarm{animation:none}}
 .rest b{font-size:22px;font-variant-numeric:tabular-nums;flex:1}
 .list .row{display:flex;align-items:center;gap:12px;padding:14px;width:100%;text-align:start}
@@ -897,8 +903,8 @@ async function enablePush(){const p=S.profile;if(!window.PUSH_URL)return false;
 function alertBox(t){try{alert(t)}catch(e){toast(t)}}
 function stopRest(){if(S.rest&&S.rest.end-Date.now()>1500)pushApi('/cancel');if(!S.active)stopAlarm();S.rest=null;clearInterval(restT);const w=$('#restw');if(w)w.innerHTML=''}
 function renderRest(){const w=$('#restw');if(!w)return;clearInterval(restT);if(!S.rest){w.innerHTML='';return}
- w.innerHTML=`<div class="rest"><div class="card"><span class="mute sm">מנוחה</span><b id="rt"></b><button class="btn g" id="rm" style="min-height:38px;padding:0 10px">‎−15</button><button class="btn g" id="rp" style="min-height:38px;padding:0 10px">‎+15</button><button class="iconbtn" id="rx" aria-label="דילוג">${ic('x')}</button><div class="bar" id="rb"></div></div></div>`;
- const up=()=>{const left=S.rest.end-Date.now();if(left<=0){stopRest();startAlarm();return}$('#rt').textContent=clock(left);$('#rb').style.width=(100*left/S.rest.total)+'%'};
+ w.innerHTML=`<div class="rest"><div class="card rcard"><div class="rwrap"><svg viewBox="0 0 86 86" aria-hidden="true"><circle class="rbg" cx="43" cy="43" r="36"/><circle class="rfg" id="rb" cx="43" cy="43" r="36" transform="rotate(-90 43 43)"/></svg><b id="rt"></b></div><div class="rcol"><span class="rlbl">מנוחה</span><div class="rbtns"><button class="rbtn" id="rm">‎−15</button><button class="rbtn" id="rp">‎+15</button><button class="rbtn rskip" id="rx">דילוג</button></div></div></div></div>`;
+ const up=()=>{const left=S.rest.end-Date.now();if(left<=0){stopRest();startAlarm();return}$('#rt').textContent=clock(left);$('#rb').style.strokeDashoffset=(226.2*(1-Math.max(0,Math.min(1,left/S.rest.total)))).toFixed(1)};
  const rs=()=>{if(S.rest)notifyWatch(Math.round((S.rest.end-Date.now())/1000))};$('#rm').onclick=()=>{S.rest.end-=15000;up();rs()};$('#rp').onclick=()=>{S.rest.end+=15000;S.rest.total+=15000;up();rs()};$('#rx').onclick=stopRest;
  up();restT=setInterval(up,250)}
 
