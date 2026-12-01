@@ -277,10 +277,11 @@ async function firebaseBackend(cfg){
  if(!window.firebase||!firebase.firestore)await two('vendor/firebase-firestore-compat.js',`https://www.gstatic.com/firebasejs/${v}/firestore-compat.js`);
  if(!firebase.apps.length)firebase.initializeApp(cfg);const fs=firebase.firestore();
  return{kind:'cloud',
-  async get(p){const s=await fs.doc(p).get();return s.exists?s.data():null},
-  async set(p,d){await fs.doc(p).set(JSON.parse(JSON.stringify(d)))},
+  async get(p){const s=await withTO(fs.doc(p).get(),10000);return s.exists?s.data():null},
+  async set(p,d){await withTO(fs.doc(p).set(JSON.parse(JSON.stringify(d))),15000)},
   async del(p){await fs.doc(p).delete()},
-  async list(c){const s=await fs.collection(c).orderBy('start','desc').limit(1000).get();return s.docs.map(d=>d.data())}}}
+  async list(c){const s=await withTO(fs.collection(c).orderBy('start','desc').limit(1000).get(),10000);return s.docs.map(d=>d.data())}}}
+function withTO(pr,ms){return Promise.race([pr,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))])}
 let BE=local, sampleFn=null, rawDb=null;
 const backendReady=(async()=>{
  try{if(window.FIREBASE_CONFIG){BE=await firebaseBackend(window.FIREBASE_CONFIG);return}}catch(e){console.warn('firebase failed',e);window.CLOUD_ERR=String(e&&e.message||e);if(window.FIREBASE_CONFIG)return}
@@ -293,7 +294,7 @@ const backendReady=(async()=>{
 /* one write at a time per path */
 const qs={};
 function queued(p,fn){const prev=qs[p]||Promise.resolve();const n=prev.then(fn,fn);qs[p]=n.catch(()=>{});return n}
-async function put(p,d){local.set(p,d);if(BE.kind==='cloud'){try{await queued(p,()=>BE.set(p,d))}catch(e){toast('השמירה בענן נכשלה – נשמר במכשיר')}}}
+async function put(p,d){local.set(p,d);if(BE.kind==='cloud'){queued(p,()=>BE.set(p,d)).catch(e=>toast('השמירה בענן נכשלה – נשמר במכשיר'))}}
 async function remove(p){local.del(p);if(BE.kind==='cloud'){try{await queued(p,()=>BE.del(p))}catch(e){}}}
 
 /* ---------- state ---------- */
@@ -703,7 +704,7 @@ async function imgToJpeg(f,max=2000){const u=URL.createObjectURL(f);try{const im
 async function pdfImages(buf,maxPages=5){if(!window.pdfjsLib)await loadScript('vendor/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='vendor/pdf.worker.min.js';
  const doc=await pdfjsLib.getDocument({data:buf}).promise;const out=[];for(let p=1;p<=Math.min(doc.numPages,maxPages);p++){const pg=await doc.getPage(p);const v0=pg.getViewport({scale:1});const v=pg.getViewport({scale:Math.min(3,1800/v0.width)});
   const c=document.createElement('canvas');c.width=v.width;c.height=v.height;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:v}).promise;out.push(c.toDataURL('image/jpeg',.9))}return out}
-async function imagesOK(){if(S.profile&&S.profile.gemKey)return true;try{return !!(sampleFn&&sampleFn.limits&&(await sampleFn.limits()).images)}catch(e){return false}}
+async function imagesOK(){if((S.profile&&S.profile.gemKey)||window.FIREBASE_CONFIG)return true;try{return !!(sampleFn&&sampleFn.limits&&(await sampleFn.limits()).images)}catch(e){return false}}
 function noteBox(k,f,t,ph,v){v=v||[];return `<details class="nbox" ${v.length?'open':''} style="margin-top:10px"><summary class="sm" style="font-weight:600;cursor:pointer">${t}${v.length?` <span class="mute xs">(${v.length})</span>`:` <span class="mute xs">– לא זוהה, אפשר להוסיף</span>`}</summary><textarea class="f" data-nt="${k}:${f}" rows="${Math.max(2,v.length+1)}" placeholder="${ph} – כל שורה דגש" style="height:auto;width:100%;box-sizing:border-box;margin-top:6px;padding:10px 12px;line-height:1.55;font-size:16px;resize:vertical">${esc(v.join('\n'))}</textarea></details>`}
 function openImport(){const sh=document.createElement('div');sh.className='sheet';$('#layer').appendChild(sh);document.body.style.overflow='hidden';
  const close=()=>{sh.remove();document.body.style.overflow=''};let imgs=[],pdfShots=[],days=null,keepTxt='',aiNote='';
@@ -732,8 +733,8 @@ function openImport(){const sh=document.createElement('div');sh.className='sheet
   sh.querySelector('#igo').onclick=async()=>{const txt=ta.value.trim();er.textContent='';
    if(!txt&&!imgs.length){er.textContent='הדביקו טקסט, העלו קובץ או צלמו תמונה';return}
    const b=sh.querySelector('#igo');b.disabled=true;b.textContent=imgs.length?'קורא את התמונה בעיון… (עד חצי דקה)':'מזהה את התוכנית…';let aiErr=null;days=null;
-   aiNote='';const allImgs=[...imgs,...pdfShots];try{if(sampleFn)days=await parseAI(txt,allImgs);else if(S.profile&&S.profile.gemKey){let n=0;days=await parseGemini(txt,allImgs,m=>{n++;b.textContent=n>1?'השרת עמוס, מנסה שוב… ('+n+')':'קורא את התוכנית בעיון…'})}}catch(e){aiErr=e;days=null;console.warn('AI parse failed',e)}
-   if((!days||!days.length)&&(sampleFn||(S.profile&&S.profile.gemKey)))aiNote=aiErr?'הזיהוי החכם לא הצליח, ולכן זה זיהוי בסיסי שעלול לטעות. סיבה: '+String(aiErr.message||aiErr).slice(0,900):'הזיהוי החכם לא החזיר תוצאה, ולכן זה זיהוי בסיסי שעלול לטעות.';
+   aiNote='';const allImgs=[...imgs,...pdfShots];try{if(sampleFn)days=await parseAI(txt,allImgs);else if((S.profile&&S.profile.gemKey)||window.FIREBASE_CONFIG){let n=0;days=await parseGemini(txt,allImgs,m=>{n++;b.textContent=n>1?'השרת עמוס, מנסה שוב… ('+n+')':'קורא את התוכנית בעיון…'})}}catch(e){aiErr=e;days=null;console.warn('AI parse failed',e)}
+   if((!days||!days.length)&&(sampleFn||(S.profile&&S.profile.gemKey)||window.FIREBASE_CONFIG))aiNote=aiErr?'הזיהוי החכם לא הצליח, ולכן זה זיהוי בסיסי שעלול לטעות. סיבה: '+String(aiErr.message||aiErr).slice(0,900):'הזיהוי החכם לא החזיר תוצאה, ולכן זה זיהוי בסיסי שעלול לטעות.';
    const reset=()=>{b.disabled=false;b.innerHTML=ic('sparkle')+'זיהוי התוכנית'};
    if(!days||!days.length){if(txt)days=parseLocal(txt);else{er.textContent='לא הצלחנו לקרוא את התמונה'+(aiErr?' ('+String(aiErr.message||aiErr).slice(0,140)+')':'')+'. נסו תמונה חדה יותר או הדביקו את התוכנית כטקסט.';reset();return}}
    for(const d of days)for(const e of d.ex)if(e.i==null){const m=bestMatches(e.name||e.text);e.i=m.length?m[0].x.i:null}
@@ -1030,7 +1031,7 @@ function vProfile(){const p=S.profile;
  <div class="xs mute" style="margin:14px 0 6px">צליל סיום מנוחה (לחיצה משמיעה אותו)</div><div style="display:flex;flex-wrap:wrap;gap:8px">${Object.entries(SOUNDS).map(([k,l])=>`<button class="chip ${((p.opts&&p.opts.snd)||'beep')===k?'on':''}" data-snd="${k}">${l}</button>`).join('')}</div>
  <label class="xs mute" for="svol" style="display:block;margin:16px 0 4px">עוצמת הצלצול: <b id="svolv">${(p.opts&&p.opts.vol!=null)?p.opts.vol:80}%</b></label>
  <div style="display:flex;align-items:center;gap:10px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M4 10v4h4l5 4V6L8 10z"/></svg><input type="range" id="svol" min="10" max="100" step="10" value="${(p.opts&&p.opts.vol!=null)?p.opts.vol:80}" style="flex:1;accent-color:var(--pri);height:32px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></div></div>
- <label class="sm" for="gk" style="display:block;margin-top:18px">מפתח Gemini – לקריאת תוכניות מתמונה</label><input class="f" id="gk" type="password" autocomplete="off" placeholder="הדביקו כאן את המפתח מ־Google AI Studio" value="${esc(p.gemKey||'')}" style="margin-top:6px;direction:ltr;text-align:left"><div class="xs mute" style="margin-top:4px">${p.gemKey?'✓ מפתח שמור – ייבוא מתמונה פעיל':'נשמר רק בחשבון שלכם. אפשר ליצור מפתח חינמי ב־aistudio.google.com/apikey'}</div>
+ <label class="sm" for="gk" style="display:block;margin-top:18px">מפתח Gemini – לקריאת תוכניות מתמונה</label><input class="f" id="gk" type="password" autocomplete="off" placeholder="הדביקו כאן את המפתח מ־Google AI Studio" value="${esc(p.gemKey||'')}" style="margin-top:6px;direction:ltr;text-align:left"><div class="xs mute" style="margin-top:4px">${p.gemKey?'✓ מפתח אישי שמור':'לא חובה – ייבוא מתמונה עובד גם בלי מפתח.'}</div>
  <button class="btn g w" id="lo" style="margin-top:18px">התנתקות</button>
  <button class="btn d w" id="wipe" style="margin-top:10px">${ic('trash')}מחיקת כל הנתונים</button>
  <p class="xs mute" style="margin-top:18px">הדגמות התרגילים: מאגר free-exercise-db (רישיון פתוח).</p></div>`;
