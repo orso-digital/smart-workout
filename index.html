@@ -381,7 +381,7 @@ async function enter(p,prof){await migrateUp(p);S.phone=p;S.profile=prof;if(!pro
 
 /* ---------- shell ---------- */
 function renderShell(){document.documentElement.classList.remove('onlogin');
- $('#root').innerHTML=`<div class="app"><div class="brandbar"><div class="bmark"><img src="logo.png" alt="" width="40" height="40"><svg viewBox="0 0 260 24" height="21" aria-label="Smart Workout"><defs><linearGradient id="bwg" x1="0" x2="1"><stop offset="0" stop-color="#8b78e6"/><stop offset=".38" stop-color="#5fb0de"/><stop offset=".68" stop-color="#4fbf94"/><stop offset="1" stop-color="#ee8fb0"/></linearGradient></defs><text x="0" y="19" fill="url(#bwg)" font-family="Michroma" font-size="17.5" textLength="258" lengthAdjust="spacingAndGlyphs">SMART WORKOUT</text></svg></div></div><div id="view"></div></div><nav class="nav"><div>
+ $('#root').innerHTML=`<div class="app"><div class="brandbar"><div class="bmark"><img src="logo.png" alt="" width="40" height="40"><svg viewBox="0 0 260 24" height="21" aria-label="Smart Workout"><defs><linearGradient id="bwg" x1="0" x2="1"><stop offset="0" style="stop-color:var(--w1,#8b78e6)"/><stop offset=".38" style="stop-color:var(--w2,#5fb0de)"/><stop offset=".68" style="stop-color:var(--w3,#4fbf94)"/><stop offset="1" style="stop-color:var(--w4,#ee8fb0)"/></linearGradient></defs><text x="0" y="19" fill="url(#bwg)" font-family="Michroma" font-size="17.5" textLength="258" lengthAdjust="spacingAndGlyphs">SMART WORKOUT</text></svg></div></div><div id="view"></div></div><nav class="nav"><div>
  ${[['workout','אימון','dumb'],['library','תרגילים','list'],['progress','התקדמות','chart'],['profile','פרופיל','user']].map(([k,l,i])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${ic(i)}${l}</button>`).join('')}</div></nav><div id="restw"></div><div id="layer"></div>`;
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));renderView();scrollTo(0,0)});
  renderView();renderRest()}
@@ -830,7 +830,7 @@ function illusColors(A,B,Cc,D){const P=mixH(A,'#1b1040',.22),Sx=D;
  const r=document.documentElement.style;r.setProperty('--mP',P);r.setProperty('--mS',mixH(Sx,'#ffffff',.2));r.setProperty('--ill',window.MCOL.bg1);r.setProperty('--ill2',window.MCOL.bg2);r.setProperty('--ill3',window.MCOL.bg3)}
 
 /* ---------- appearance ---------- */
-const PALS={lilac:['לילך','#8f7ee6','#5fb0de','#4fbf94','#ee8fb0'],sky:['תכלת','#5fb0de','#4fbf94','#8f7ee6','#ee8fb0'],mint:['מנטה','#4fbf94','#5fb0de','#8f7ee6','#f2a37a'],pink:['ורוד','#ee8fb0','#8f7ee6','#5fb0de','#f2a37a'],peach:['אפרסק','#f2a37a','#ee8fb0','#8f7ee6','#e9c46a'],mono:['אפור','#8a8fa3','#a3a8b8','#b9bccb','#9ea2b3']};
+const PALS={lilac:['לילך','#8f7ee6','#5fb0de','#4fbf94','#ee8fb0'],sky:['תכלת','#5fb0de','#4fbf94','#8f7ee6','#ee8fb0'],mint:['מנטה','#4fbf94','#5fb0de','#8f7ee6','#f2a37a'],pink:['ורוד','#ee8fb0','#8f7ee6','#5fb0de','#f2a37a'],peach:['אפרסק','#f2a37a','#ee8fb0','#8f7ee6','#e9c46a'],mono:['אפור','#8a8fa3','#a3a8b8','#b9bccb','#9ea2b3'],sunset:['שקיעה','#f0765a','#f4a259','#e45f8e','#8c5ad8'],neon:['אנרגיה','#7b5cff','#ff4fa3','#22c7e8','#9bd63a'],earth:['אדמה','#c4724f','#8fa67e','#d6ae7b','#6f7d4f'],luxe:['זהב','#b8913f','#cf8a78','#9c8f80','#5a5566'],berry:['פירות יער','#b23a72','#7048b0','#ef7fa0','#f2a25f'],mocha:['קרמל','#a3674a','#d9a066','#7d8f69','#c9727a']};
 const defLook={mode:'light',pal:'lilac',ombre:true};
 function getLook(){let l=null;if(S.profile&&S.profile.look)l=S.profile.look;else{try{l=JSON.parse(localStorage.getItem('gym/look'))}catch(e){}}return Object.assign({},defLook,l||{})}
 let mq=null;
@@ -838,6 +838,7 @@ function applyLook(L){L=L||getLook();const r=document.documentElement;
  const dark=L.mode==='dark'||(L.mode==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);r.classList.toggle('dk',dark);r.classList.toggle('flat',!L.ombre);
  const c=PALS[L.pal]?PALS[L.pal].slice(1):[L.pal,L.pal,L.pal,L.pal];const [A,B,Cc,D]=c;const mix=(x,p,w)=>`color-mix(in srgb,${x} ${p}%,${w})`;
  const set=(k,v)=>r.style.setProperty(k,v);
+ ['--w1','--w2','--w3','--w4'].forEach((k,i)=>set(k,L.pal==='lilac'?['#8b78e6','#5fb0de','#4fbf94','#ee8fb0'][i]:c[i]));
  set('--pri',`light-dark(${mix(A,88,'black')},${mix(A,78,'white')})`);
  set('--lav',`light-dark(${mix(A,15,'white')},${mix(A,22,'#16131d')})`);
  set('--lavInk',`light-dark(${mix(A,72,'black')},${mix(A,55,'white')})`);
