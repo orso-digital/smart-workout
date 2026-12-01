@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Workout</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Smart Workout">
+<meta name="theme-color" content="#f6f4fb">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, precise training log — a coach's notebook, not a toy
+   IDEA: a studio logbook: each exercise is a card with a moving demo and a muscle chart
+   PICTURE: the live demo loop + front/back muscle map
+   COLOUR and TYPE: soft lilac lead, sky and mint support, blush accent; Heebo
+   LAYOUT: phone-first app shell, bottom tab bar, sheets for detail */
+:root{color-scheme:light;
+--bg:light-dark(#f6f4fb,#16131d);--card:light-dark(#fff,#211d2b);--ink:light-dark(#29243d,#efecf7);--mute:light-dark(#6f6987,#a7a1bb);--line:light-dark(#e8e3f4,#332d41);
+--pri:light-dark(#8f7ee6,#b3a6f5);--priInk:light-dark(#2e2656,#ffffff);--g1:light-dark(#d8cffd,#4d4386);--g2:light-dark(#c9e6f8,#2f5f7a);--g3:light-dark(#cdeedf,#2e5f4a);--b1:light-dark(#ece6fe,#231d33);--b2:light-dark(#e3f3fb,#1a2430);--b3:light-dark(#fbe9ef,#2a1c26);--grad:linear-gradient(120deg,var(--g1),var(--g2) 55%,var(--g3));--lav:light-dark(#ece8fb,#2e2843);--lavInk:light-dark(#5b4bb3,#c9bfff);
+--sky:light-dark(#e0f1fa,#1e3140);--skyInk:light-dark(#2f7ea8,#9fd3ef);--mint:light-dark(#dff4ea,#1c3329);--mintInk:light-dark(#2d8660,#9be0bf);
+--blush:light-dark(#fbe5ec,#3a2230);--blushInk:light-dark(#b9506f,#f3afc4);--body:light-dark(#e6e1f1,#3a3449);--shadow:0 1px 2px #2a1f5510,0 6px 20px #2a1f550d}
+:root.dk{color-scheme:dark;--shadow:none}
+:root.flat{--grad:var(--g1)}:root.flat body{background-image:none}
+
+@font-face{font-family:Fredoka;font-weight:500;font-display:swap;src:url(fonts/fredoka-hebrew-500-normal.woff2) format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Fredoka;font-weight:500;font-display:swap;src:url(fonts/fredoka-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+@font-face{font-family:Fredoka;font-weight:600;font-display:swap;src:url(fonts/fredoka-hebrew-600-normal.woff2) format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Fredoka;font-weight:600;font-display:swap;src:url(fonts/fredoka-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+h1,h2,h3,.top h1,.kv b,.wkhead b,.rest b,.login h1,.tabs button,.btn.p,.mlg b,.exr .nm,.wex .hd .nm{font-family:Fredoka,Heebo,system-ui,sans-serif}
+h1,.top h1,.login h1{font-weight:600;letter-spacing:-.2px}h2,h3{font-weight:600}.kv b,.wkhead b,.rest b{font-weight:600}.exr .nm,.wex .hd .nm{font-weight:500}
+@font-face{font-family:Michroma;font-display:swap;src:url(fonts/michroma-latin-400-normal.woff2) format('woff2')}
+.brand{font-family:Michroma,Heebo,sans-serif;font-weight:400;letter-spacing:.5px;direction:ltr;display:inline-flex;align-items:center;gap:8px;background:linear-gradient(90deg,#8b78e6 0%,#5fb0de 38%,#4fbf94 68%,#ee8fb0 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand svg{flex:none}
+.login h1.brand{font-family:Michroma,Heebo,sans-serif;font-weight:400;font-size:clamp(20px,6.4vw,28px);line-height:1.15;margin:0 0 8px}
+.brandbar{padding:14px 18px 0;font-size:14px;font-weight:700}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg) fixed;background-image:radial-gradient(60vw 40vh at 100% 0,var(--b1),transparent 70%),radial-gradient(50vw 40vh at 0 30%,var(--b2),transparent 70%),radial-gradient(60vw 40vh at 100% 100%,var(--b3),transparent 70%);background-attachment:fixed;color:var(--ink);font:16px/1.5 Heebo,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.app{max-width:760px;margin:0 auto;min-height:100%;padding-bottom:96px}
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);padding:14px 18px 10px;display:flex;align-items:center;gap:12px}
+.top h1{font-size:26px;line-height:1.1;margin:0;font-weight:800;flex:1}
+.pad{padding:4px 18px 24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.btn{min-height:46px;padding:0 18px;border-radius:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.p{background:var(--grad);color:var(--priInk);box-shadow:0 4px 14px color-mix(in srgb,var(--pri) 22%,transparent)}
+.btn.s{background:var(--lav);color:var(--lavInk)}
+.btn.g{border:1px solid var(--line);background:var(--card)}
+.btn.d{background:var(--blush);color:var(--blushInk)}
+.btn.w{width:100%}
+.ico{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.iconbtn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--mute)}
+.iconbtn:hover{background:var(--lav);color:var(--lavInk)}
+input.f,select.f{width:100%;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}
+input.f:focus,select.f:focus{outline:2px solid var(--pri);border-color:transparent}
+.mute{color:var(--mute)}.sm{font-size:14px}.xs{font-size:13px}
+h2{font-size:19px;margin:22px 0 10px;font-weight:700}
+/* nav */
+.nav{position:fixed;bottom:0;inset-inline:0;z-index:20;display:flex;justify-content:center;padding:8px 12px calc(10px + env(safe-area-inset-bottom));pointer-events:none}
+.nav div{pointer-events:auto;display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:6px;box-shadow:0 8px 30px #2a1f5522}
+.nav button{min-width:72px;padding:6px 10px;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12.5px;color:var(--mute);font-weight:500}
+.nav button.on{background:var(--grad);color:var(--priInk)}
+/* login */
+.login{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(70vw 50vh at 100% 0,#e4dcff,transparent 70%),radial-gradient(70vw 50vh at 0 45%,#d6eefa,transparent 70%),radial-gradient(70vw 45vh at 90% 100%,#d9f3e6,transparent 70%),radial-gradient(50vw 40vh at 0 100%,#fde0ea,transparent 70%),#f7f4fd}
+.login .card{background:#ffffffcc;backdrop-filter:blur(14px);border-color:#ffffff;box-shadow:0 20px 60px #8f7ee622}
+.login .logo{width:72px;height:72px;border-radius:24px;background:linear-gradient(135deg,#d8cffd,#c9e6f8 50%,#cdeedf);color:#4b3f99}
+.dots{display:flex;gap:6px;margin:0 0 18px}.dots i{width:28px;height:6px;border-radius:9px}
+.login input.f{background:#faf8ff}
+.login .card{width:min(420px,100%);padding:28px 24px}
+.logo{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(135deg,var(--lav),var(--sky));margin-bottom:16px}
+.login h1{font-size:30px;margin:0 0 6px;line-height:1.1}
+.stack>*+*{margin-top:12px}
+.err{color:var(--blushInk);font-size:14px;min-height:20px}
+/* chips */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14.5px;font-weight:500;white-space:nowrap}
+.chip.on{background:light-dark(#ddd4fd,#3a3160);color:light-dark(#3d3280,#e2dcff);border-color:transparent}
+.chip.t.on{background:var(--mint);color:var(--mintInk)}
+.search{position:relative;margin-bottom:10px}
+.search .ico{position:absolute;inset-inline-start:14px;top:13px;color:var(--mute)}
+.search input{padding-inline-start:44px}
+/* exercise list */
+.exl{display:grid;gap:10px}
+.exr{display:flex;align-items:center;gap:12px;padding:10px;text-align:start;width:100%}
+.th{width:78px;height:56px;border-radius:12px;background:#f4f1fc;flex:none;border:1px solid var(--line);overflow:hidden}
+.exr .nm{font-weight:600;line-height:1.3}
+.exr .en{font-size:13px;color:var(--mute);direction:ltr;text-align:end}
+.tag{display:inline-block;font-size:12.5px;padding:2px 9px;border-radius:999px;background:var(--lav);color:var(--lavInk);margin-top:4px;font-weight:500}
+.tag.sky{background:var(--sky);color:var(--skyInk)}.tag.mint{background:var(--mint);color:var(--mintInk)}.tag.blush{background:var(--blush);color:var(--blushInk)}
+.exr .grow{flex:1}
+.pick{width:28px;height:28px;border-radius:9px;border:2px solid var(--line);display:grid;place-items:center;flex:none}
+.exr.sel .pick{background:light-dark(#cfc4fc,#5a4ca8);border-color:transparent;color:var(--priInk)}
+.count{font-size:14px;color:var(--mute);margin:4px 2px 10px}
+/* sheet */
+.sheet{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;animation:up .22s ease}
+@keyframes up{from{transform:translateY(24px);opacity:0}}
+.sheet .wrap{max-width:760px;margin:0 auto;padding-bottom:120px}
+.media{position:relative;background:#fff;aspect-ratio:3/2;overflow:hidden}
+.media div{position:absolute;inset:0;background-size:200% 100%;background-repeat:no-repeat}
+.media .f0{background-position:0 0}
+.media .f1{background-position:100% 0;animation:fade 2.8s ease-in-out infinite}
+.media.paused .f1{animation-play-state:paused}
+@keyframes fade{0%,30%{opacity:0}45%,80%{opacity:1}95%,100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.media .f1{animation-duration:6s}}
+.media .pp{z-index:3;position:absolute;inset-inline-end:12px;top:12px;width:40px;height:40px;border-radius:50%;background:#ffffffd9;color:#4a3f80;display:grid;place-items:center;box-shadow:0 2px 8px #0002}
+.media .noimg{display:grid;place-items:center;color:#8d86a5}
+.media.split{aspect-ratio:4/3}
+.media .anim{background:#f6f3ff;inset:0 0 0 auto!important;width:62%!important}.media .anim svg{position:absolute;inset:0}
+.media .amap{inset:0 auto 0 0!important;width:38%!important;display:grid;place-items:center;background:linear-gradient(160deg,#efeafd,#e6f3fb 60%,#e8f6ef);padding:10px 6px}
+.media .amap svg{width:100%;height:100%}
+.media .photo{z-index:2}
+.anatpair{display:flex;justify-content:center;gap:10px;padding:12px}.anatpair svg{width:min(44%,190px);height:auto}
+.media .mode{z-index:3;position:absolute;inset-inline-start:12px;top:12px;height:36px;padding:0 12px;border-radius:999px;background:#ffffffd9;color:#4a3f80;font-size:13.5px;font-weight:600;box-shadow:0 2px 8px #0002}
+.mlg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;padding:10px 18px;background:linear-gradient(90deg,#ece6ff,#e3f2fb)}
+.mlg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px;vertical-align:-1px}
+.tabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:3}.wkhead .card:nth-child(1){background:var(--lav)}.wkhead .card:nth-child(2){background:var(--sky)}.wkhead .card:nth-child(3){background:var(--blush)}.kv .card:nth-child(4n+1){background:var(--lav)}.kv .card:nth-child(4n+2){background:var(--sky)}.kv .card:nth-child(4n+3){background:var(--mint)}.kv .card:nth-child(4n+4){background:var(--blush)}
+.tabs button{flex:1;height:48px;font-weight:600;color:var(--mute);border-bottom:2.5px solid transparent}
+.tabs button.on{color:var(--pri);border-color:var(--pri)}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kv .card{padding:14px}
+.kv b{display:block;font-size:24px;line-height:1.15;font-weight:700}
+.kv b small{font-size:14px;font-weight:500;color:var(--mute)}
+.seg{display:inline-flex;background:var(--lav);border-radius:12px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{height:34px;padding:0 12px;border-radius:9px;font-size:14px;color:var(--lavInk);font-weight:500}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.fig{position:relative;height:210px;margin-top:10px;direction:ltr}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.empty{padding:28px 16px;text-align:center;color:var(--mute)}
+.bodymap{display:flex;justify-content:center;gap:18px;padding:12px}
+.bodymap svg{width:min(42%,170px);height:auto}
+.bodymap .b{fill:var(--body)}
+.bodymap .m{fill:color-mix(in srgb,var(--body) 70%,var(--ink) 12%)}
+.bodymap .m.p{fill:#8b78e6}.bodymap .m.s{fill:#f2a9c0}
+.legend{display:flex;gap:16px;justify-content:center;font-size:13.5px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-inline-end:6px;vertical-align:-1px}
+ol.steps{padding-inline-start:22px;margin:8px 0}ol.steps li{margin:6px 0}
+/* workout */
+.wkhead{display:flex;gap:10px;flex-wrap:wrap}
+.wkhead .card{flex:1;padding:12px 14px;min-width:96px}
+.wkhead b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.wex{padding:14px;margin-top:12px}
+.wex .hd{display:flex;align-items:center;gap:10px}
+.wex .hd .th{width:52px;height:40px}
+.wex .hd .nm{flex:1;font-weight:700;color:var(--pri);text-align:start;line-height:1.3}
+table.sets{width:100%;border-collapse:separate;border-spacing:0 6px;margin-top:6px}
+.sets th{font-size:12.5px;color:var(--mute);font-weight:500;text-align:center;padding:0 2px}
+.sets td{text-align:center;padding:0 2px}
+.sets td:first-child{font-weight:700;width:34px}
+.sets .prev{font-size:13.5px;color:var(--mute);white-space:nowrap}
+.sets input{width:100%;max-width:84px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);text-align:center;font-size:16px;font-variant-numeric:tabular-nums}
+.sets tr.done td{background:var(--mint)}
+.sets tr.done td:first-child{border-radius:0 10px 10px 0}.sets tr.done td:last-child{border-radius:10px 0 0 10px}
+.sets tr.done input{background:transparent;border-color:transparent}
+.chk{width:40px;height:40px;border-radius:10px;background:var(--lav);color:var(--lavInk);display:grid;place-items:center;margin:auto}
+tr.done .chk{background:light-dark(#9fdcc0,#3f8f6c);color:light-dark(#1f5c42,#fff)}
+.addset{white-space:nowrap;width:100%;height:40px;border-radius:10px;background:var(--bg);font-weight:600;font-size:14.5px;margin-top:4px}
+.rest{position:fixed;bottom:88px;inset-inline:0;z-index:25;display:flex;justify-content:center;padding:0 12px}
+.rest .card{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;width:min(420px,100%);overflow:hidden;position:relative}
+.rest .bar{position:absolute;inset-block-end:0;inset-inline-start:0;height:4px;background:var(--grad)}
+.rest b{font-size:22px;font-variant-numeric:tabular-nums;flex:1}
+.list .row{display:flex;align-items:center;gap:12px;padding:14px;width:100%;text-align:start}
+.list .row+.row{border-top:1px solid var(--line)}
+.row .grow{flex:1}
+.pr{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--mint);color:var(--mintInk);margin-top:8px;font-weight:600}
+.bars{display:flex;align-items:flex-end;gap:6px;height:130px;margin-top:12px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.bars span{width:100%;border-radius:8px 8px 4px 4px;background:linear-gradient(light-dark(#b9a9f7,#a698f0),light-dark(#bfe3f6,#6fb3d6));min-height:3px}
+.bars em{font-style:normal;font-size:11.5px;color:var(--mute);white-space:nowrap}
+.up{color:var(--mintInk);font-weight:700;white-space:nowrap}
+.modal{position:fixed;inset:0;z-index:60;background:#1a142a66;display:grid;place-items:end center;padding:12px}
+.modal .card{width:min(460px,100%);padding:22px;margin-bottom:10px;animation:up .2s ease}
+.modal h3{margin:0 0 8px;font-size:20px}
+.toast{position:fixed;top:14px;inset-inline:0;margin:auto;width:max-content;max-width:90%;z-index:70;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14.5px}
+.sync{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;border-radius:999px;background:var(--sky);color:var(--skyInk)}
+.sync.loc{background:var(--blush);color:var(--blushInk)}
+.more{display:block;margin:14px auto}
+.hidden{display:none!important}
+@media(max-width:420px){.nav button{min-width:62px;padding:6px 6px}.top h1{font-size:23px}}
+</style>
+</head>
+<body>
+<div id="root"><div class="login"><div class="mute">טוען…</div></div></div>
+<script src="anim.js"></script>
+<script src="anatomy.js"></script>
+<script>
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAW2GV7n3UjHjyaUMNy3jSJNzT1VrGLhvk",
+  authDomain: "smart-workout-cf15f.firebaseapp.com",
+  projectId: "smart-workout-cf15f",
+  storageBucket: "smart-workout-cf15f.firebasestorage.app",
+  messagingSenderId: "523580389798",
+  appId: "1:523580389798:web:36a8b7633a426c5b203767"
+};
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const I={
+ search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+ dumb:'<path d="M6 7v10M18 7v10M3 9.5v5M21 9.5v5M6 12h12"/>',
+ list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+ chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+ back:'<path d="m9 6 6 6-6 6"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',
+ check:'<path d="m5 12 5 5 9-10"/>',plus:'<path d="M12 5v14M5 12h14"/>',
+ pause:'<path d="M9 6v12M15 6v12"/>',play:'<path d="M8 5l11 7-11 7z"/>',
+ faceid:'<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9v1M15 9v1M12 9v4h-1M9.5 15.5a3.5 3.5 0 0 0 5 0"/>',import:'<path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',sparkle:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+ trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4c0 3 2 5 4 5M16 6h4c0 3-2 5-4 5M12 13v4M8 21h8M10 17h4v4h-4z"/>',
+ clock:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',cloud:'<path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 10 4 4 0 0 1 18 18z"/>',
+ phone:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',dots:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+ up:'<path d="m6 14 6-6 6 6"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'
+};
+const ic=(n,c='')=>`<svg class="ico ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+
+/* ---------- Hebrew dictionaries ---------- */
+const MUS={abdominals:'בטן',abductors:'מרחיקי ירך',adductors:'מקרבי ירך',biceps:'יד קדמית',calves:'תאומים',chest:'חזה',forearms:'אמות',glutes:'עכוז',hamstrings:'ירך אחורית',lats:'רחב גבי','lower back':'גב תחתון','middle back':'גב אמצעי',neck:'צוואר',quadriceps:'ארבע ראשי',shoulders:'כתפיים',traps:'טרפזים',triceps:'יד אחורית'};
+const EQ={barbell:'מוט',dumbbell:'משקולות',cable:'כבל',machine:'מכונה','body only':'משקל גוף',kettlebells:'קטלבל',bands:'גומיות','medicine ball':'כדור כוח','exercise ball':'כדור פיזיו','e-z curl bar':'מוט EZ','foam roll':'גליל',other:'אחר'};
+const TYPE={strength:'כוח',powerlifting:'הרמת כוח',stretching:'מתיחות',cardio:'קרדיו',plyometrics:'פליומטריקה','olympic weightlifting':'הרמה אולימפית',strongman:'סטרונגמן'};
+const LVL={beginner:'מתחילים',intermediate:'בינוני',expert:'מתקדמים'};
+const GROUPS=[['all','הכול',null],['chest','חזה',['chest']],['back','גב',['lats','middle back','lower back','traps']],['shoulders','כתפיים',['shoulders']],['biceps','יד קדמית',['biceps']],['triceps','יד אחורית',['triceps']],['legs','רגליים',['quadriceps','hamstrings','calves','adductors','abductors']],['glutes','עכוז',['glutes']],['abs','בטן',['abdominals']],['forearms','אמות',['forearms']],['neck','צוואר',['neck']]];
+const TYPES=[['all','כל הסוגים'],['str','כוח'],['stretching','מתיחות'],['cardio','קרדיו'],['plyometrics','פליומטריקה'],['olympic weightlifting','אולימפי'],['strongman','סטרונגמן']];
+const POP=["Barbell Bench Press - Medium Grip", "Barbell Squat", "Barbell Deadlift", "Wide-Grip Lat Pulldown", "Seated Cable Rows", "Leg Press", "Dumbbell Bench Press", "Dumbbell Shoulder Press", "Side Lateral Raise", "Barbell Curl", "Triceps Pushdown", "Triceps Pushdown - Rope Attachment", "Leg Extensions", "Lying Leg Curls", "Seated Leg Curl", "Butterfly", "Pullups", "Pushups", "Plank", "Crunches", "Romanian Deadlift", "Hammer Curls", "Incline Dumbbell Press", "Cable Crossover", "Seated Calf Raise", "Standing Calf Raises", "Barbell Hip Thrust", "Face Pull", "Dumbbell Lunges", "Goblet Squat", "One-Arm Dumbbell Row", "Bent Over Barbell Row", "Thigh Abductor", "Thigh Adductor", "Machine Shoulder (Military) Press", "Leverage Chest Press", "Smith Machine Squat", "Close-Grip Front Lat Pulldown", "Dumbbell Bicep Curl", "Dips - Triceps Version", "Hack Squat", "Reverse Machine Flyes", "Machine Bicep Curl", "Running, Treadmill", "Elliptical Trainer", "Bicycling, Stationary"];
+const TYPE_ORDER={strength:0,powerlifting:1,'olympic weightlifting':3,plyometrics:4,strongman:5,cardio:2,stretching:6};
+const EQ_ORDER={machine:0,cable:1,dumbbell:2,barbell:3,'body only':4,'e-z curl bar':5,kettlebells:6,bands:7};
+
+/* ---------- storage backends ---------- */
+const local={
+ kind:'local',
+ async get(p){try{return JSON.parse(localStorage.getItem('gym/'+p))}catch(e){return null}},
+ async set(p,d){try{localStorage.setItem('gym/'+p,JSON.stringify(d))}catch(e){}},
+ async del(p){try{localStorage.removeItem('gym/'+p)}catch(e){}},
+ async list(c){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('gym/'+c+'/')&&k.split('/').length===c.split('/').length+2){out.push(JSON.parse(localStorage.getItem(k)))}}}catch(e){}return out}
+};
+function claudeBackend(db){return{kind:'cloud',
+ async get(p){const s=await db.doc(p).get();return s.exists?JSON.parse(JSON.stringify(s.data())):null},
+ async set(p,d){await db.doc(p).set(JSON.parse(JSON.stringify(d)))},
+ async del(p){await db.doc(p).delete()},
+ async list(c){const s=await db.collection(c).orderBy('start','desc').limit(1000).get();return s.docs.map(d=>JSON.parse(JSON.stringify(d.data())))}}}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function firebaseBackend(cfg){
+ const v='10.12.2';
+ await loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-app-compat.js`);
+ await loadScript(`https://www.gstatic.com/firebasejs/${v}/firestore-compat.js`);
+ firebase.initializeApp(cfg);const fs=firebase.firestore();
+ return{kind:'cloud',
+  async get(p){const s=await fs.doc(p).get();return s.exists?s.data():null},
+  async set(p,d){await fs.doc(p).set(JSON.parse(JSON.stringify(d)))},
+  async del(p){await fs.doc(p).delete()},
+  async list(c){const s=await fs.collection(c).orderBy('start','desc').limit(1000).get();return s.docs.map(d=>d.data())}}}
+let BE=local, sampleFn=null, rawDb=null;
+const backendReady=(async()=>{
+ try{if(window.FIREBASE_CONFIG){BE=await firebaseBackend(window.FIREBASE_CONFIG);return}}catch(e){console.warn('firebase failed',e)}
+ try{if(window.claude&&window.claude.use){
+  const db=await Promise.race([window.claude.use('db'),sleep(8000).then(()=>null)]);
+  if(db){rawDb=db;BE=claudeBackend(db)}
+  window.claude.use('sample').then(s=>{sampleFn=s||null}).catch(()=>{});
+ }}catch(e){}
+})();
+/* one write at a time per path */
+const qs={};
+function queued(p,fn){const prev=qs[p]||Promise.resolve();const n=prev.then(fn,fn);qs[p]=n.catch(()=>{});return n}
+async function put(p,d){local.set(p,d);if(BE.kind==='cloud'){try{await queued(p,()=>BE.set(p,d))}catch(e){toast('השמירה בענן נכשלה – נשמר במכשיר')}}}
+async function remove(p){local.del(p);if(BE.kind==='cloud'){try{await queued(p,()=>BE.del(p))}catch(e){}}}
+
+/* ---------- state ---------- */
+let EX=[],BYID={};
+const S={phone:null,profile:null,workouts:[],tab:'workout',grp:'all',type:'all',eq:'all',q:'',shown:40,active:null,rest:null,restDefault:90};
+const uPath=()=>'athletes/'+S.phone;
+let profTimer=null;
+function saveProfile(){clearTimeout(profTimer);profTimer=setTimeout(()=>put(uPath(),S.profile),700)}
+function saveActive(){S.profile.active=S.active;keepAwake();try{localStorage.setItem('gym/active/'+S.phone,JSON.stringify(S.active))}catch(e){}saveProfile()}
+
+/* ---------- helpers ---------- */
+const fmtD=t=>new Date(t).toLocaleDateString('he-IL',{day:'numeric',month:'short'});
+const fmtDL=t=>new Date(t).toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'});
+const num=n=>(Math.round(n*10)/10).toLocaleString('he-IL');
+const e1rm=(w,r)=>r>0&&w>0?(r===1?w:w*(1+r/30)):0;
+const dur=ms=>{const m=Math.floor(ms/60000),h=Math.floor(m/60);return h?`${h}:${String(m%60).padStart(2,'0')} ש׳`:`${m} דק׳`};
+const clock=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s/60)%60,ss=s%60;return(h?h+':':'')+String(m).padStart(h?2:1,'0')+':'+String(ss).padStart(2,'0')};
+const doneSets=w=>w.ex.flatMap(e=>e.sets.filter(s=>s.done));
+const vol=w=>doneSets(w).reduce((a,s)=>a+(+s.w||0)*(+s.r||0),0);
+const thumb=x=>x?`data-anim="${x.i}"`:'';
+const frame=(x,f)=>`style="background-image:url(sp/${Math.floor(x.i/12)}.jpg);background-size:200% 1200%;background-position:${f?'100%':'0'} ${((x.i%12)/11*100).toFixed(4)}%"`;
+const musTags=x=>x.p.map(m=>`<span class="tag">${esc(MUS[m]||m)}</span>`).join(' ');
+new MutationObserver(()=>{if(!window.ExAnim)return;for(const el of document.querySelectorAll('[data-anim]:not([data-done])')){el.dataset.done=1;const x=BYID[+el.dataset.anim];if(!x)continue;const r=el.getBoundingClientRect();try{el.innerHTML=ExAnim.thumb(x,r.width&&r.height?r.width/r.height:1.4)}catch(e){}}}).observe(document.documentElement,{childList:true,subtree:true});
+let tt=null;function toast(t){let el=$('.toast');if(!el){el=document.createElement('div');el.className='toast';document.body.appendChild(el)}el.textContent=t;el.classList.remove('hidden');clearTimeout(tt);tt=setTimeout(()=>el.classList.add('hidden'),2600)}
+function normPhone(v){let d=String(v).replace(/\D/g,'');if(d.startsWith('972'))d='0'+d.slice(3);return /^0\d{8,9}$/.test(d)?d:null}
+
+/* history per exercise */
+function exHistory(id){const out=[];for(const w of S.workouts){const e=w.ex.find(e=>e.i===id);if(!e)continue;const sets=e.sets.filter(s=>s.done&&(+s.r>0));if(!sets.length)continue;
+ out.push({t:w.start,w,sets,max:Math.max(...sets.map(s=>+s.w||0)),orm:Math.max(...sets.map(s=>e1rm(+s.w||0,+s.r))),best:Math.max(...sets.map(s=>(+s.w||0)*(+s.r))),reps:Math.max(...sets.map(s=>+s.r))})}
+ return out.sort((a,b)=>a.t-b.t)}
+function lastSets(id){for(const w of S.workouts){const e=w.ex.find(e=>e.i===id);if(e){const d=e.sets.filter(s=>s.done);if(d.length)return d}}return[]}
+
+/* ---------- body map ---------- */
+const FRONT=[['shoulders','<ellipse cx="23" cy="47" rx="8.5" ry="7.5"/>'],['chest','<path d="M2 41h15c5 0 8 4 7 10-1 6-6 9-13 9-5 0-9-2-9-5z"/>'],['biceps','<ellipse cx="29.5" cy="67" rx="5" ry="10.5"/>'],['forearms','<ellipse cx="34" cy="93" rx="4.6" ry="12.5"/>'],['abdominals','<rect x="1.5" y="62" width="9" height="38" rx="4"/><ellipse cx="15.5" cy="80" rx="4" ry="12"/>'],['quadriceps','<ellipse cx="13" cy="140" rx="8.5" ry="24"/>'],['adductors','<ellipse cx="4.2" cy="128" rx="3.2" ry="14"/>'],['calves','<ellipse cx="13.5" cy="196" rx="4.8" ry="17"/>'],['neck','<rect x="3" y="31" width="5" height="8" rx="2"/>']];
+const BACK=[['traps','<path d="M0 30l3 0 13 12-8 6-8 18z"/>'],['shoulders','<ellipse cx="23" cy="47" rx="8.5" ry="7.5"/>'],['triceps','<ellipse cx="29.5" cy="67" rx="5" ry="10.5"/>'],['forearms','<ellipse cx="34" cy="93" rx="4.6" ry="12.5"/>'],['middle back','<path d="M2 50l8-3 6 4-3 13-11 4z"/>'],['lats','<path d="M16 54l7 2-2 22-11 12-2-20z"/>'],['lower back','<rect x="1.5" y="86" width="8" height="18" rx="3"/>'],['glutes','<ellipse cx="11" cy="117" rx="10" ry="10"/>'],['abductors','<ellipse cx="21.5" cy="112" rx="3" ry="8"/>'],['hamstrings','<ellipse cx="12.5" cy="148" rx="8" ry="20"/>'],['calves','<ellipse cx="13.5" cy="193" rx="6" ry="15"/>']];
+const SIL='<path d="M0 30c4 0 6 1 6 5 0 2 4 3 12 4 6 1 12 2 13.5 6 3 7 5 16 6.5 26 2 10 4 18 4.5 26 .5 8 1 14 .5 20-1 4-4 4-5 0-1-6-3-12-5-18-2-7-4-14-5-22-1 5-2 11-1 18 1 8 3 14 4 24 1 12 0 26-2 38-1 8-2 16-1 26 1 10 3 16 3 26-1 3-12 3-14 1 0-10 1-16 0-26s-4-20-4-32c0-12-2-22-3-30-.5-4-1.5-6-3-6z"/>';
+function half(list,P,Sx){return SIL+list.map(([m,el])=>el.replace(/^<(\w+)/,`<$1 class="m ${P.includes(m)?'p':Sx.includes(m)?'s':''}"`)).join('')}
+function bodyMap(P,Sx){if(window.Anatomy)return `<div class="anatpair">${Anatomy.svg('front',P,Sx)}${Anatomy.svg('back',P,Sx)}</div><div class="legend"><span><i style="background:#6a52e6"></i>שריר עיקרי</span><span><i style="background:#f6a9c4"></i>שריר משני</span></div>`;const fig=(list,lab)=>`<svg viewBox="-46 0 92 245" role="img" aria-label="${lab}"><circle class="b" cx="0" cy="17" r="12.5"/><g class="b">${half(list,P,Sx)}</g><g class="b" transform="scale(-1,1)">${half(list,P,Sx)}</g></svg>`;
+ return `<div class="bodymap">${fig(FRONT,'מבט מלפנים')}${fig(BACK,'מבט מאחור')}</div><div class="legend"><span><i style="background:#8b78e6"></i>שריר עיקרי</span><span><i style="background:#f2a9c0"></i>שריר משני</span></div>`}
+
+/* ---------- line chart ---------- */
+function lineChart(el,pts,unit){
+ const draw=()=>{const W=el.clientWidth,H=el.clientHeight;if(!W)return;
+  if(!pts.length){el.innerHTML='';return}
+  const pl=40,pr=12,pt=14,pb=24,vs=pts.map(p=>p.v);let lo=Math.min(...vs),hi=Math.max(...vs);if(lo===hi){lo-=5;hi+=5}const pad=(hi-lo)*.15;lo=Math.max(0,lo-pad);hi+=pad;
+  const t0=pts[0].t,t1=pts[pts.length-1].t||t0+1;const X=t=>pts.length===1?W/2:pl+(W-pl-pr)*((t-t0)/(t1-t0||1));const Y=v=>pt+(H-pt-pb)*(1-(v-lo)/(hi-lo));
+  const XR=X;
+  let g='';for(let k=0;k<=3;k++){const v=lo+(hi-lo)*k/3,y=Y(v);g+=`<line x1="${pl-6}" x2="${W}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".08"/><text x="${pl-10}" y="${y+4}" font-size="11.5" text-anchor="end" fill="currentColor" opacity=".55">${Math.round(v)}</text>`}
+  const d=pts.map((p,i)=>(i?'L':'M')+XR(p.t).toFixed(1)+' '+Y(p.v).toFixed(1)).join(' ');
+  const area=d+` L${XR(pts[pts.length-1].t)} ${H-pb} L${XR(pts[0].t)} ${H-pb}Z`;
+  const lab=W<380?[pts[0],pts[pts.length-1]]:[pts[0],pts[Math.floor(pts.length/2)],pts[pts.length-1]];
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="direction:ltr"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b78e6" stop-opacity=".28"/><stop offset="1" stop-color="#8b78e6" stop-opacity="0"/></linearGradient></defs>${g}<path d="${area}" fill="url(#ga)"/><path d="${d}" fill="none" stroke="#8b78e6" stroke-width="2.5" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${XR(p.t)}" cy="${Y(p.v)}" r="4" fill="var(--card)" stroke="#8b78e6" stroke-width="2"/>`).join('')}${[...new Set(lab)].map(p=>`<text x="${XR(p.t)}" y="${H-6}" font-size="11.5" text-anchor="middle" fill="currentColor" opacity=".55">${fmtD(p.t)}</text>`).join('')}</svg>`};
+ const ro=new ResizeObserver(draw);ro.observe(el);draw()}
+
+/* ---------- login ---------- */
+function renderLogin(msg){
+ $('#root').innerHTML=`<div class="login"><div class="card"><div class="logo" style="font-size:34px"><svg width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="bg0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b78e6"/><stop offset=".4" stop-color="#5fb0de"/><stop offset=".7" stop-color="#4fbf94"/><stop offset="1" stop-color="#ee8fb0"/></linearGradient></defs><path d="M13.5 2 4 13.5h6.5L9 22l11-12.5h-6.8z" fill="url(#bg0)"/></svg></div><h1 class="brand"><svg width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b78e6"/><stop offset=".4" stop-color="#5fb0de"/><stop offset=".7" stop-color="#4fbf94"/><stop offset="1" stop-color="#ee8fb0"/></linearGradient></defs><path d="M13.5 2 4 13.5h6.5L9 22l11-12.5h-6.8z" fill="url(#bg1)"/></svg>Smart Workout</h1><div class="dots"><i style="background:#cdc2fb"></i><i style="background:#bfe3f6"></i><i style="background:#c3ebd7"></i><i style="background:#f8cbd9"></i></div><p class="mute" style="margin:0 0 20px">נכנסים עם מספר טלפון, וכל האימונים, המשקלים וההתקדמות נשמרים תחת המספר שלך.</p>
+ <form id="lf" class="stack"><label class="sm" for="ph">מספר טלפון</label><input class="f" id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="050-1234567" dir="ltr" style="text-align:right">
+ <div id="nmw" class="hidden stack"><label class="sm" for="nm">איך לקרוא לך?</label><input class="f" id="nm" autocomplete="given-name" placeholder="שם פרטי"></div>
+ <div class="err" id="le">${esc(msg||'')}</div><button class="btn p w" id="lb">המשך</button></form>
+ <button class="btn g w hidden" id="fid" style="margin-top:10px">${ic('faceid')}כניסה עם Face ID</button>
+ <p class="xs mute" style="margin:16px 0 0" id="lnote"></p></div></div>`;
+ backendReady.then(()=>{$('#lnote')&&($('#lnote').textContent=BE.kind==='cloud'?'הנתונים מסונכרנים בענן – אפשר להתחבר מכל מכשיר.':'הנתונים נשמרים במכשיר הזה.')});
+ pkAvailable().then(ok=>{const b=$('#fid');if(ok&&b){b.classList.remove('hidden');b.onclick=async()=>{b.disabled=true;const ph=await pkLogin();b.disabled=false;if(!ph){$('#le').textContent='הזיהוי לא הצליח. אפשר להיכנס עם מספר הטלפון.';return}
+   await backendReady;let prof=null;try{prof=await BE.get('athletes/'+ph)}catch(e){}if(!prof)prof=await local.get('athletes/'+ph);if(!prof){$('#le').textContent='לא נמצאו נתונים למספר הזה';return}
+   try{localStorage.setItem('gym/last',ph)}catch(e){}await enter(ph,prof)}}});
+ let needName=false;
+ $('#lf').onsubmit=async ev=>{ev.preventDefault();const p=normPhone($('#ph').value);if(!p){$('#le').textContent='יש להזין מספר טלפון תקין, לדוגמה 0501234567';return}
+  $('#lb').disabled=true;$('#lb').textContent='מתחבר…';await backendReady;
+  let prof=null;try{prof=await BE.get('athletes/'+p)}catch(e){prof=await local.get('athletes/'+p)}
+  if(!prof){prof=await local.get('athletes/'+p)}
+  if(!prof){if(!needName){needName=true;$('#nmw').classList.remove('hidden');$('#nm').focus();$('#lb').disabled=false;$('#lb').textContent='יצירת חשבון';$('#le').textContent='מספר חדש – נשאר רק שם';return}
+   const n=$('#nm').value.trim();if(!n){$('#le').textContent='נא להזין שם';$('#lb').disabled=false;$('#lb').textContent='יצירת חשבון';return}
+   prof={phone:p,name:n,created:Date.now(),routines:[],rest:90}; S.phone=p;S.profile=prof;await put('athletes/'+p,prof)}
+  try{localStorage.setItem('gym/last',p)}catch(e){}
+  await enter(p,prof)}}
+async function enter(p,prof){S.phone=p;S.profile=prof;if(!prof.look){try{const l=JSON.parse(localStorage.getItem('gym/look'));if(l)prof.look=l}catch(e){}}applyLook();try{localStorage.setItem('gym/look',JSON.stringify(getLook()))}catch(e){}S.profile.routines=S.profile.routines||[];S.profile.routines.forEach(r=>{if(!r.id)r.id='r'+Math.random().toString(36).slice(2,9)});S.restDefault=prof.rest||90;
+ let ws=[];try{ws=await BE.list('athletes/'+p+'/workouts')}catch(e){ws=await local.list('athletes/'+p+'/workouts')}
+ if(BE.kind==='cloud'&&!ws.length){ws=await local.list('athletes/'+p+'/workouts')}
+ S.workouts=ws.filter(Boolean).sort((a,b)=>b.start-a.start);
+ let la=null;try{la=JSON.parse(localStorage.getItem('gym/active/'+p))}catch(e){}
+ S.active=prof.active||la||null;setTimeout(keepAwake,0);
+ renderShell()}
+
+/* ---------- shell ---------- */
+function renderShell(){
+ $('#root').innerHTML=`<div class="app"><div class="brandbar"><span class="brand"><svg width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b78e6"/><stop offset=".4" stop-color="#5fb0de"/><stop offset=".7" stop-color="#4fbf94"/><stop offset="1" stop-color="#ee8fb0"/></linearGradient></defs><path d="M13.5 2 4 13.5h6.5L9 22l11-12.5h-6.8z" fill="url(#bg2)"/></svg>SMART WORKOUT</span></div><div id="view"></div></div><nav class="nav"><div>
+ ${[['workout','אימון','dumb'],['library','תרגילים','list'],['progress','התקדמות','chart'],['profile','פרופיל','user']].map(([k,l,i])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${ic(i)}${l}</button>`).join('')}</div></nav><div id="restw"></div><div id="layer"></div>`;
+ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));renderView();scrollTo(0,0)});
+ renderView();renderRest()}
+function renderView(){({workout:vWorkout,library:vLibrary,progress:vProgress,profile:vProfile})[S.tab]()}
+
+/* ---------- library ---------- */
+function filtered(){const g=GROUPS.find(x=>x[0]===S.grp)[2];const toks=S.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+ return EX.filter(x=>{if(g&&!x.p.some(m=>g.includes(m)))return false;
+  if(S.type!=='all'){if(S.type==='str'){if(!(x.c==='strength'||x.c==='powerlifting'))return false}else if(x.c!==S.type)return false}
+  if(S.eq!=='all'&&x.e!==S.eq)return false;
+  if(toks.length){const hay=x._s;return toks.every(t=>hay.includes(t))}return true})}
+function libraryHTML(pick){return `<div class="search">${ic('search')}<input class="f" id="q" type="search" placeholder="חיפוש תרגיל, שריר או ציוד" value="${esc(S.q)}" autocomplete="off"></div>
+ <div class="chips" id="gch">${GROUPS.map(([k,l])=>`<button class="chip ${S.grp===k?'on':''}" data-g="${k}">${l}</button>`).join('')}</div>
+ <div class="chips" id="tch">${TYPES.map(([k,l])=>`<button class="chip t ${S.type===k?'on':''}" data-t="${k}">${l}</button>`).join('')}</div>
+ <select class="f" id="eqs" style="margin:4px 0 10px;height:44px" aria-label="ציוד"><option value="all">כל סוגי הציוד</option>${Object.entries(EQ).map(([k,v])=>`<option value="${k}" ${S.eq===k?'selected':''}>${v}</option>`).join('')}</select>
+ <div class="count" id="cnt"></div><div class="exl" id="exl"></div><button class="btn g more hidden" id="more">הצגת עוד</button>`}
+function bindLibrary(pick,sel){
+ const paint=()=>{const L=filtered();$('#cnt').textContent=`${L.length.toLocaleString('he-IL')} תרגילים`;
+  $('#exl').innerHTML=L.length?L.slice(0,S.shown).map(x=>`<button class="card exr ${sel&&sel.has(x.i)?'sel':''}" data-ex="${x.i}"><div class="th" ${thumb(x)}></div><div class="grow"><div class="nm">${esc(x.h)}</div><div class="en">${esc(x.n)}</div><div>${musTags(x)} <span class="tag sky">${esc(EQ[x.e]||'')}</span></div></div>${pick?`<span class="pick">${sel.has(x.i)?ic('check'):''}</span>`:''}</button>`).join(''):`<div class="card empty">לא נמצאו תרגילים. נסו מילה אחרת או הסירו סינון.</div>`;
+  $('#more').classList.toggle('hidden',L.length<=S.shown);
+  document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ex;if(pick){sel.has(id)?sel.delete(id):sel.add(id);b.classList.toggle('sel');b.querySelector('.pick').innerHTML=sel.has(id)?ic('check'):'';pick(sel)}else openEx(id)})};
+ let qt;$('#q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value;S.shown=40;paint()},120)};
+ document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{S.grp=b.dataset.g;S.shown=40;document.querySelectorAll('[data-g]').forEach(x=>x.classList.toggle('on',x===b));paint()});
+ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.type=b.dataset.t;S.shown=40;document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b));paint()});
+ $('#eqs').onchange=e=>{S.eq=e.target.value;S.shown=40;paint()};
+ $('#more').onclick=()=>{S.shown+=40;paint()};
+ paint()}
+function vLibrary(){$('#view').innerHTML=`<div class="top"><h1>תרגילים</h1></div><div class="pad">${libraryHTML()}</div>`;bindLibrary()}
+
+/* ---------- exercise detail ---------- */
+function openEx(id,tab='sum'){const x=BYID[id];if(!x)return;const L=$('#layer');
+ const sh=document.createElement('div');sh.className='sheet';L.appendChild(sh);document.body.style.overflow='hidden';
+ const close=()=>{sh.remove();if(!$('#layer').children.length)document.body.style.overflow=''};
+ let range=90,metric='max';
+ const H=exHistory(id);
+ const render=()=>{
+  sh.innerHTML=`<div class="wrap"><div class="top" style="background:var(--bg)"><button class="iconbtn" id="xb" aria-label="חזרה">${ic('back')}</button><h1 style="font-size:20px">${esc(x.h)}</h1></div>
+  <div class="media split" id="md"><div class="anim" id="anim"></div><div class="amap">${window.Anatomy?Anatomy.svg(Anatomy.viewFor(x.p),x.p,x.s):''}</div>${x.img?`<div class="photo hidden" id="photo"><div class="f0" ${frame(x,0)}></div><div class="f1" ${frame(x,1)}></div></div>`:''}<button class="pp" id="pp" aria-label="השהיה">${ic('pause')}</button>${x.img?`<button class="mode" id="mode">צילום אמיתי</button>`:''}</div><div class="mlg"><span><i style="background:#6a52e6"></i>עובד בעיקר: <b>${x.p.map(m=>esc(MUS[m]||m)).join(', ')}</b></span>${x.s.length?`<span><i style="background:#f07fa8"></i>עוזרים: ${x.s.map(m=>esc(MUS[m]||m)).join(', ')}</span>`:''}</div>
+  <div class="pad" style="padding-top:14px"><div style="font-size:22px;font-weight:800;line-height:1.2">${esc(x.h)}</div><div class="en mute sm" dir="ltr" style="text-align:right">${esc(x.n)}</div>
+  
+  <div style="margin-top:6px"><span class="tag sky">${esc(EQ[x.e]||'')}</span> <span class="tag mint">${esc(TYPE[x.c]||'')}</span> <span class="tag blush">${esc(LVL[x.l]||'')}</span></div>
+  ${S.active&&!S.active.ex.some(e=>e.i===id)?`<button class="btn p w" id="addw" style="margin-top:14px">${ic('plus')}הוספה לאימון הנוכחי</button>`:''}</div>
+  <div class="tabs">${[['sum','סיכום'],['hist','היסטוריה'],['how','איך מבצעים']].map(([k,l])=>`<button data-st="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div><div class="pad" id="tb"></div></div>`;
+  let ctl=null;try{ctl=window.ExAnim?ExAnim.mount(sh.querySelector('#anim'),x,Object.fromEntries(Object.entries(MUS).map(([k,v])=>[k,esc(v)]))):null}catch(e){console.warn(e)}
+  if(!ctl){sh.querySelector('#anim').classList.add('hidden');const ph=sh.querySelector('#photo');if(ph)ph.classList.remove('hidden')}
+  let photo=!ctl;const md=sh.querySelector('#md');
+  $('#xb').onclick=()=>{if(ctl)ctl.stop();close()};
+  const pp=sh.querySelector('#pp');pp.onclick=()=>{let paused;if(photo){md.classList.toggle('paused');paused=md.classList.contains('paused')}else paused=ctl.toggle();pp.innerHTML=ic(paused?'play':'pause')};
+  const mb=sh.querySelector('#mode');if(mb&&ctl)mb.onclick=()=>{photo=!photo;sh.querySelector('#anim').classList.toggle('hidden',photo);sh.querySelector('#photo').classList.toggle('hidden',!photo);mb.textContent=photo?'הדגמה מונפשת':'צילום אמיתי'};else if(mb)mb.remove();
+  const aw=sh.querySelector('#addw');if(aw)aw.onclick=()=>{addToActive([id]);close();toast('התרגיל נוסף לאימון')};
+  sh.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{tab=b.dataset.st;sh.querySelectorAll('[data-st]').forEach(y=>y.classList.toggle('on',y===b));tabBody()});
+  tabBody()};
+ const tabBody=()=>{const tb=sh.querySelector('#tb');
+  if(tab==='sum'){const best=H.length?{max:Math.max(...H.map(h=>h.max)),orm:Math.max(...H.map(h=>h.orm)),best:Math.max(...H.map(h=>h.best)),reps:Math.max(...H.map(h=>h.reps))}:null;
+   const first=H[0],last=H[H.length-1];const gain=H.length>1?last.max-first.max:0;
+   tb.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div class="seg" id="mt">${[['max','משקל מקסימלי'],['orm','1RM משוער'],['best','נפח סט']].map(([k,l])=>`<button data-m="${k}" class="${metric===k?'on':''}">${l}</button>`).join('')}</div>
+   <select class="f" id="rg" style="width:auto;height:38px;font-size:14px" aria-label="טווח"><option value="30">חודש אחרון</option><option value="90">3 חודשים</option><option value="365">שנה</option><option value="0">הכול</option></select></div>
+   <div class="card" style="padding:12px;margin-top:10px"><div class="fig" id="fg"></div><div class="empty hidden" id="fe">אין עדיין נתונים בטווח הזה. בצעו את התרגיל באימון והגרף יתמלא.</div></div>
+   ${gain>0?`<div class="pr">${ic('up')}עלית ${num(gain)} ק״ג מאז הפעם הראשונה (${num(first.max)} ← ${num(last.max)})</div>`:''}
+   <h2>שיאים אישיים</h2>${best?`<div class="kv"><div class="card"><span class="mute sm">משקל מקסימלי</span><b>${num(best.max)} <small>ק״ג</small></b></div><div class="card"><span class="mute sm">1RM משוער</span><b>${num(best.orm)} <small>ק״ג</small></b></div><div class="card"><span class="mute sm">נפח סט הטוב</span><b>${num(best.best)} <small>ק״ג</small></b></div><div class="card"><span class="mute sm">הכי הרבה חזרות</span><b>${best.reps}</b></div></div>`:`<div class="card empty">עוד לא נרשמו סטים לתרגיל הזה.</div>`}
+   <h2>שרירים עובדים</h2><div class="card">${bodyMap(x.p,x.s)}<div style="height:10px"></div></div>`;
+   tb.querySelector('#rg').value=String(range);
+   const draw=()=>{const since=range?Date.now()-range*864e5:0;const pts=H.filter(h=>h.t>=since).map(h=>({t:h.t,v:h[metric]}));tb.querySelector('#fe').classList.toggle('hidden',!!pts.length);tb.querySelector('#fg').classList.toggle('hidden',!pts.length);lineChart(tb.querySelector('#fg'),pts)};
+   tb.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{metric=b.dataset.m;tb.querySelectorAll('[data-m]').forEach(y=>y.classList.toggle('on',y===b));draw()});
+   tb.querySelector('#rg').onchange=e=>{range=+e.target.value;draw()};draw()}
+  else if(tab==='hist'){tb.innerHTML=H.length?[...H].reverse().map(h=>`<div class="card" style="padding:14px;margin-bottom:10px"><div style="display:flex;justify-content:space-between"><b>${esc(h.w.title||'אימון')}</b><span class="mute sm">${fmtDL(h.t)}</span></div>
+   <table class="sets"><tr><th>סט</th><th>משקל</th><th>חזרות</th><th>1RM</th></tr>${h.sets.map((s,k)=>`<tr><td>${k+1}</td><td>${num(+s.w||0)} ק״ג</td><td>${+s.r}</td><td class="mute">${num(e1rm(+s.w||0,+s.r))}</td></tr>`).join('')}</table></div>`).join(''):`<div class="card empty">עוד אין היסטוריה לתרגיל הזה.</div>`}
+  else{const tr=(()=>{try{return JSON.parse(localStorage.getItem('gym/tr/'+id))}catch(e){return null}})();
+   tb.innerHTML=`<div class="card" style="padding:16px"><b>שלבי ביצוע</b><div id="steps">${stepsHTML(tr,x)}</div>${!tr?`<button class="btn s w hidden" id="trb" style="margin-top:10px">${ic('globe')}תרגום ההוראות לעברית</button><div class="xs mute" id="trn" style="margin-top:8px"></div>`:''}</div>
+   <div class="card" style="padding:16px;margin-top:12px"><b>טיפים כלליים</b><ul class="sm" style="margin:8px 0;padding-inline-start:20px"><li>התחילו במשקל שמאפשר ביצוע נקי של כל החזרות.</li><li>שליטה בירידה (2–3 שניות) ותנועה מלאה עדיפות על משקל גבוה.</li><li>נשימה: הוצאת אוויר במאמץ, שאיפה בחזרה.</li><li>הוסיפו משקל כשמצליחים להשלים את כל הסטים בטכניקה טובה.</li></ul></div>
+   <h2>שרירים עובדים</h2><div class="card">${bodyMap(x.p,x.s)}<div style="height:10px"></div></div>`;
+   if(!tr)tryLoadTr(id,x,tb)}};
+ render()}
+function stepsHTML(tr,x){return tr?`<ol class="steps">${tr.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:`<ol class="steps" dir="ltr" style="text-align:left">${x.t.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`}
+async function tryLoadTr(id,x,tb){
+ if(rawDb){try{const s=await rawDb.doc('tr/e'+id).get();if(s.exists&&Array.isArray(s.data().t)){const t=s.data().t.map(String);try{localStorage.setItem('gym/tr/'+id,JSON.stringify(t))}catch(e){}tb.querySelector('#steps').innerHTML=stepsHTML(t,x);return}}catch(e){}}
+ if(!sampleFn||!x.t.length)return;const b=tb.querySelector('#trb');if(!b)return;b.classList.remove('hidden');
+ b.onclick=async()=>{b.disabled=true;b.textContent='מתרגם…';
+  try{const out=await sampleFn.json(`Translate these exercise instructions for "${x.n}" into natural, concise Hebrew as used in Israeli gyms. Return ONLY a JSON array of strings, one per step, same order.\n${JSON.stringify(x.t)}`,{modelTier:'quick'});
+   if(!Array.isArray(out))throw 0;const t=out.map(String).slice(0,20);try{localStorage.setItem('gym/tr/'+id,JSON.stringify(t))}catch(e){}
+   tb.querySelector('#steps').innerHTML=stepsHTML(t,x);b.remove();if(rawDb)rawDb.doc('tr/e'+id).set({t}).catch(()=>{})}
+  catch(e){b.disabled=false;b.innerHTML=ic('globe')+'תרגום ההוראות לעברית';tb.querySelector('#trn').textContent='התרגום לא זמין כרגע.'}}}
+
+/* ---------- workout ---------- */
+let tick=null;
+function newWorkout(title,exIds,tmpl,rid){S.active={id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:title||defaultTitle(),start:Date.now(),ex:[]};
+ if(rid){S.active.rid=rid;const sc=S.profile.schedule;if(sc&&sc.seq.includes(rid)){const np=nextPos();S.active.sp=sc.seq[np]===rid?np:sc.seq.indexOf(rid)}}
+ if(tmpl)S.active.ex=tmpl.map(e=>{const prev=lastSets(e.i);return{i:e.i,sets:Array.from({length:e.n||3},(_,j)=>({w:e.w!=null&&e.w!==''?String(e.w):(prev[j]?prev[j].w:''),r:e.r?String(e.r):(prev[j]?prev[j].r:''),done:false}))}});
+ if(exIds)addToActive(exIds,true);saveActive();renderView()}
+function defaultTitle(){const h=new Date().getHours();return h<11?'אימון בוקר':h<16?'אימון צהריים':h<20?'אימון ערב':'אימון לילה'}
+function addToActive(ids,silent){for(const id of ids){if(S.active.ex.some(e=>e.i===id))continue;const prev=lastSets(id);
+ const n=Math.max(prev.length,3);S.active.ex.push({i:id,sets:Array.from({length:n},(_, k)=>({w:prev[k]?prev[k].w:'',r:prev[k]?prev[k].r:'',done:false}))})}
+ if(!silent){saveActive();if(S.tab==='workout')renderView()}}
+function vWorkout(){clearInterval(tick);const A=S.active;
+ if(!A){const R=S.profile.routines;const last=S.workouts.slice(0,3);
+  $('#view').innerHTML=`<div class="top"><h1>שלום ${esc(S.profile.name)}</h1></div><div class="pad">
+  ${schedCard()}
+  <button class="btn ${S.profile.schedule&&todayPlan()?'g':'p'} w" id="nw" style="height:54px;font-size:17px;margin-top:12px">${ic('plus')}התחלת אימון</button>
+  <button class="btn s w" id="imp" style="margin-top:10px">${ic('import')}ייבוא תוכנית מטקסט או מתמונה</button>
+  <h2>התוכניות שלי</h2>${R.length?`<div class="card list">${R.map((r,k)=>`<div class="row"><div class="grow"><b>${esc(r.name)}</b><div class="xs mute">${r.ex.map(e=>esc(BYID[e.i]?.h||'')+(e.r?` ${e.n||3}×${e.r}`:'')).join(' · ')}</div></div><button class="btn s" data-r="${k}">התחלה</button><button class="iconbtn" data-rd="${k}" aria-label="מחיקת שגרה">${ic('trash')}</button></div>`).join('')}</div>`:`<div class="card empty sm">ייבאו את תוכנית האימונים שלכם, או שמרו אימון כשגרה בסיומו.</div>`}
+  <h2>אימונים אחרונים</h2>${last.length?`<div class="card list">${last.map(w=>`<button class="row" data-wv="${esc(w.id)}"><div class="grow"><b>${esc(w.title)}</b><div class="xs mute">${fmtDL(w.start)} · ${w.ex.length} תרגילים · ${num(vol(w))} ק״ג נפח</div></div>${ic('back','mute')}</button>`).join('')}</div>`:`<div class="card empty sm">עוד לא נשמרו אימונים. לחצו על "התחלת אימון" כדי להתחיל.</div>`}</div>`;
+  $('#nw').onclick=()=>{unlockAudio();newWorkout()};
+  $('#imp').onclick=openImport;
+  bindSched();
+  document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=R[+b.dataset.r];newWorkout(r.name,null,r.ex,r.id)});
+  document.querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>confirmBox('מחיקת השגרה?','השגרה תימחק. האימונים שכבר בוצעו יישארו בהיסטוריה.','מחיקה',()=>{R.splice(+b.dataset.rd,1);saveProfile();renderView()}));
+  document.querySelectorAll('[data-wv]').forEach(b=>b.onclick=()=>openWorkoutView(b.dataset.wv));return}
+ const sets=A.ex.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
+ $('#view').innerHTML=`<div class="top"><input class="f" id="wt" value="${esc(A.title)}" aria-label="שם האימון" style="font-size:20px;font-weight:700;height:44px;border-color:transparent;background:transparent;padding:0 4px;flex:1"><button class="btn p" id="fin">סיום</button></div>
+ <div class="pad"><div class="wkhead"><div class="card"><span class="xs mute">משך</span><b id="dur">${clock(Date.now()-A.start)}</b></div><div class="card"><span class="xs mute">נפח</span><b>${num(vol(A))} ק״ג</b></div><div class="card"><span class="xs mute">סטים</span><b>${sets}</b></div></div>
+ ${A.ex.length?'':`<div class="card empty" style="margin-top:14px">האימון ריק. הוסיפו תרגילים מהמאגר.</div>`}
+ ${A.ex.map((e,k)=>{const x=BYID[e.i]||{h:'?'};const prev=lastSets(e.i);return `<div class="card wex"><div class="hd"><div class="th" ${thumb(x)}></div><button class="nm" data-open="${e.i}">${esc(x.h)}</button><button class="iconbtn" data-rm="${k}" aria-label="הסרת תרגיל">${ic('trash')}</button></div>
+  <table class="sets"><tr><th>סט</th><th>קודם</th><th>ק״ג</th><th>חזרות</th><th>✓</th></tr>${e.sets.map((s,j)=>`<tr class="${s.done?'done':''}"><td>${j+1}</td><td class="prev">${prev[j]?`${num(+prev[j].w||0)}×${+prev[j].r}`:'—'}</td><td><input inputmode="decimal" data-k="${k}" data-j="${j}" data-f="w" value="${esc(s.w)}" placeholder="${prev[j]?esc(prev[j].w):'0'}" aria-label="משקל סט ${j+1}"></td><td><input inputmode="numeric" data-k="${k}" data-j="${j}" data-f="r" value="${esc(s.r)}" placeholder="${prev[j]?esc(prev[j].r):'0'}" aria-label="חזרות סט ${j+1}"></td><td><button class="chk" data-c="${k}:${j}" aria-label="סימון סט כבוצע">${ic('check')}</button></td></tr>`).join('')}</table>
+  <div style="display:flex;gap:8px"><button class="addset" data-as="${k}">+ הוספת סט</button>${e.sets.length>1?`<button class="addset" style="width:auto;padding:0 14px" data-ds="${k}">הסרת סט</button>`:''}</div></div>`}).join('')}
+ <button class="btn s w" id="adde" style="margin-top:14px">${ic('plus')}הוספת תרגיל</button>
+ <button class="btn d w" id="cnl" style="margin-top:10px">ביטול האימון</button></div>`;
+ tick=setInterval(()=>{const d=$('#dur');if(d)d.textContent=clock(Date.now()-A.start);else clearInterval(tick)},1000);
+ $('#wt').onchange=e=>{A.title=e.target.value.trim()||defaultTitle();saveActive()};
+ document.querySelectorAll('.sets input').forEach(inp=>inp.oninput=()=>{const s=A.ex[+inp.dataset.k].sets[+inp.dataset.j];s[inp.dataset.f]=inp.value.replace(',','.').replace(/[^\d.]/g,'');saveActive()});
+ document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const [k,j]=b.dataset.c.split(':').map(Number);const s=A.ex[k].sets[j];
+  if(!s.done){if(s.w===''){const p=lastSets(A.ex[k].i)[j];if(p)s.w=p.w}if(s.r===''){const p=lastSets(A.ex[k].i)[j];if(p)s.r=p.r}if(!(+s.r>0)){toast('הזינו מספר חזרות');return}}
+  s.done=!s.done;saveActive();if(s.done)startRest();renderView()});
+ document.querySelectorAll('[data-as]').forEach(b=>b.onclick=()=>{const e=A.ex[+b.dataset.as];const l=e.sets[e.sets.length-1];e.sets.push({w:l?l.w:'',r:l?l.r:'',done:false});saveActive();renderView()});
+ document.querySelectorAll('[data-ds]').forEach(b=>b.onclick=()=>{A.ex[+b.dataset.ds].sets.pop();saveActive();renderView()});
+ document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{A.ex.splice(+b.dataset.rm,1);saveActive();renderView()});
+ document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openEx(+b.dataset.open));
+ $('#adde').onclick=()=>openPicker();
+ $('#cnl').onclick=()=>confirmBox('לבטל את האימון?','כל מה שנרשם באימון הזה יימחק.','ביטול האימון',()=>{S.active=null;saveActive();stopRest();renderView()});
+ $('#fin').onclick=finishWorkout}
+function openPicker(onPick,single){const L=$('#layer');const sh=document.createElement('div');sh.className='sheet';L.appendChild(sh);document.body.style.overflow='hidden';const sel=new Set();
+ sh.innerHTML=`<div class="wrap"><div class="top" style="background:var(--bg)"><button class="iconbtn" id="xb" aria-label="סגירה">${ic('x')}</button><h1 style="font-size:20px">הוספת תרגילים</h1><button class="btn p" id="ok" disabled>הוספה</button></div><div class="pad">${libraryHTML(true)}</div></div>`;
+ const close=()=>{sh.remove();document.body.style.overflow=''};
+ sh.querySelector('#xb').onclick=close;
+ const ok=sh.querySelector('#ok');ok.onclick=()=>{onPick?onPick([...sel]):addToActive([...sel]);close()};
+ S.shown=40;bindLibrary(s=>{if(single&&s.size){const v=[...s].pop();close();onPick([v]);return}ok.disabled=!s.size;ok.textContent=s.size?`הוספה (${s.size})`:'הוספה'},sel);if(single){ok.classList.add('hidden');sh.querySelector('h1').textContent='בחירת תרגיל'}}
+function finishWorkout(){const A=S.active;
+ const fx=A.ex.map(e=>({i:e.i,sets:e.sets.filter(s=>s.done)})).filter(e=>e.sets.length);
+ if(!fx.length){confirmBox('אין סטים שסומנו','סמנו ✓ ליד הסטים שביצעתם, או בטלו את האימון.','הבנתי',()=>{},true);return}
+ A.ex=fx;
+ A.end=Date.now();
+ const prs=[];for(const e of A.ex){const prior=exHistory(e.i);const pm=prior.length?Math.max(...prior.map(h=>h.max)):null;const m=Math.max(...e.sets.map(s=>+s.w||0));if(pm!==null&&m>pm)prs.push({i:e.i,from:pm,to:m})}
+ S.workouts.unshift(JSON.parse(JSON.stringify(A)));put(uPath()+'/workouts/'+A.id,A);
+ const done=A;S.active=null;saveActive();stopRest();
+ const L=$('#layer');const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div class="card"><div class="logo" style="margin-bottom:10px">${ic('trophy')}</div><h3>כל הכבוד, האימון נשמר!</h3><p class="mute sm" style="margin:0">${dur(done.end-done.start)} · ${done.ex.length} תרגילים · ${doneSets(done).length} סטים · ${num(vol(done))} ק״ג נפח</p>
+ ${prs.map(p=>`<div class="pr">${ic('up')}<span>${esc(BYID[p.i]?.h||'')}: ${num(p.from)} ← ${num(p.to)} ק״ג</span></div>`).join('')}
+ <input class="f" id="rn" placeholder="שם לשגרה (למשל: אימון A – חזה וגב)" style="margin-top:14px" value="${esc(done.title)}">
+ <div style="display:flex;gap:8px;margin-top:10px"><button class="btn s" id="sr" style="flex:1">שמירה כשגרה</button><button class="btn p" id="cl" style="flex:1">סגירה</button></div></div>`;
+ L.appendChild(m);
+ m.querySelector('#sr').onclick=()=>{S.profile.routines.push({id:'r'+Math.random().toString(36).slice(2,9),name:m.querySelector('#rn').value.trim()||done.title,ex:done.ex.map(e=>({i:e.i,n:e.sets.length}))});saveProfile();m.remove();toast('השגרה נשמרה');renderView()};
+ m.querySelector('#cl').onclick=()=>{m.remove();renderView()};
+ renderView()}
+function confirmBox(t,txt,okL,fn,single){const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div class="card"><h3>${esc(t)}</h3><p class="mute" style="margin:0 0 16px">${esc(txt)}</p><div style="display:flex;gap:8px">${single?'':'<button class="btn g" id="no" style="flex:1">חזרה</button>'}<button class="btn ${single?'p':'d'}" id="yes" style="flex:1">${esc(okL)}</button></div></div>`;
+ $('#layer').appendChild(m);m.onclick=e=>{if(e.target===m)m.remove()};
+ const n=m.querySelector('#no');if(n)n.onclick=()=>m.remove();m.querySelector('#yes').onclick=()=>{m.remove();fn()}}
+
+
+/* ---------- import a training plan ---------- */
+const SYN=[[/בנץ['׳]?\s*פרס|בנץ['׳]?/g,'לחיצת חזה'],[/לג\s*פרס|לגפרס/g,'לחיצת רגליים'],[/לג\s*אקסטנשן|פשיטת\s*רגליים/g,'פשיטת ברכיים במכונה'],[/לג\s*קרל|כפיפת\s*רגליים/g,'כפיפת ברכיים'],[/בייספס|ביספס/g,'כפיפת מרפקים'],[/טרייספס|טריספס/g,'יד אחורית'],[/פוש\s*דאון|פושדאון/g,'פשיטת מרפקים בכבל'],[/דאמבלס?|דמבלס?|משקולות\s*יד/g,'משקולות'],[/שכיבות\s*שמיכה/g,'שכיבות סמיכה'],[/היפ\s*טראסט|היפ\s*תראסט/g,"היפ ת'ראסט"],[/לאנג['׳]?ים|לאנג['׳]?|לאנג׳/g,'מכרע'],[/פק\s*דק|פקדק|פרפר\s*מכונה/g,'פרפר במכונה'],[/לט\s*פולדאון|פולדאון/g,'פולי עליון'],[/חתירה\s*בישיבה|חתירה\s*בכבל/g,'חתירה בכבל בישיבה'],[/כתפיים\s*צד|הרחקה\s*צידית/g,'הרחקת כתפיים'],[/רומני/g,'דדליפט רומני'],[/סמית['׳]?/g,"סמית'"],[/בטן\s*עליונה|קראנץ['׳]?/g,'כפיפות בטן'],[/מקרבים/g,'קירוב ירכיים'],[/מרחיקים/g,'הרחקת ירכיים']];
+const normTok=t=>t.toLowerCase().replace(/[״"'׳`.,:;()\[\]\-–_/\\|+*#!?]/g,' ').replace(/ך/g,'כ').replace(/ם/g,'מ').replace(/ן/g,'נ').replace(/ף/g,'פ').replace(/ץ/g,'צ').split(/\s+/).filter(w=>w&&!/^\d+$/.test(w)&&!['של','עם','על','את','x','kg','קג','סטים','סט','חזרות','חזרה'].includes(w));
+let TOK=null;
+function bestMatches(text,k=1){if(!TOK)TOK=EX.map(x=>({x,h:normTok(x.h),n:normTok(x.n)}));
+ let q=text;for(const [r,v] of SYN){const m=text.match(r);if(m)q+=' '+v}const qt=normTok(q);if(!qt.length)return[];
+ const st=w=>w.length>3&&'בהול'.includes(w[0])?w.slice(1):w;const eq1=(a,b)=>a===b||(a.length>=3&&b.length>=3&&(a.startsWith(b)||b.startsWith(a)));const eq=(a,b)=>eq1(a,b)||eq1(st(a),st(b));
+ const sc=toks=>{if(!toks.length)return 0;let c=0;for(const a of qt)if(toks.some(b=>eq(a,b)))c++;let c2=0;for(const b of toks)if(qt.some(a=>eq(a,b)))c2++;return (c+c2)/(qt.length+toks.length)};
+ const POPI=n=>{const i=POP.indexOf(n);return i<0?0:.08-(i*.001)};
+ return TOK.map(t=>({x:t.x,s:Math.max(sc(t.h),sc(t.n))+POPI(t.x.n)})).filter(r=>r.s>.34).sort((a,b)=>b.s-a.s).slice(0,k)}
+function parseLocal(txt){const days=[];let cur=null;
+ for(let line of txt.split(/\n+/)){line=line.replace(/^[\s•\-*–·\d]+[.)]\s*/,'').replace(/^[\s•\-*–·]+/,'').trim();if(!line)continue;
+  const sr=line.match(/(\d+)\s*[x×X\*]\s*(\d+)(?:\s*[-–]\s*(\d+))?/)||line.match(/(\d+)\s*סטים?\D{0,12}?(\d+)(?:\s*[-–]\s*(\d+))?\s*חזרות/);
+  const wm=line.match(/(\d+(?:[.,]\d+)?)\s*(?:ק["״']?ג|kg|קילו)/i);
+  const isHead=!sr&&!wm&&(/^(יום|אימון|day|workout)(?=[\s:\-–]|$)/i.test(line)||/^[A-Eא-ה]['׳]?\s*[:\-–]?$/.test(line)||/[:]$/.test(line)||line.split(/\s+/).length<=3&&!bestMatches(line).length);
+  if(isHead){cur={name:line.replace(/[:\-–]\s*$/,'').trim(),ex:[]};days.push(cur);continue}
+  if(!cur){cur={name:'תוכנית אימון',ex:[]};days.push(cur)}
+  const name=line.replace(/(\d+)\s*[x×X\*]\s*(\d+)(\s*[-–]\s*\d+)?/g,' ').replace(/\d+(?:[.,]\d+)?\s*(ק["״']?ג|kg|קילו)/gi,' ').replace(/\d+\s*סטים?|\d+\s*חזרות|סטים|חזרות/g,' ').replace(/\s+/g,' ').trim();
+  cur.ex.push({text:line,name,sets:sr?+sr[1]:3,reps:sr?+sr[2]:10,weight:wm?+wm[1].replace(',','.'):null})}
+ return days.filter(d=>d.ex.length)}
+async function parseAI(txt,blob){const list=EX.map(x=>x.n).join('\n');
+ const prompt=`You read a gym training program (Hebrew or English, typed text or a photo of a page/whiteboard/screenshot). Extract every training day and every exercise.
+Return ONLY JSON: {"days":[{"name":"day title in Hebrew as written, e.g. אימון A – חזה","exercises":[{"text":"the line as written","en":"closest exercise name copied EXACTLY from the list below","sets":3,"reps":10,"weight":null}]}]}
+Rules: reps = a number (lower bound of a range like 8-12); sets default 3; weight in kg or null; if there is only one day name it "תוכנית אימון". Skip warm-up notes and rest times.
+EXERCISE LIST:
+${list}
+${txt?'\nPROGRAM TEXT:\n'+txt:''}`;
+ const opts={modelTier:'default'};if(blob)opts.images=[blob];
+ const out=await sampleFn.json(prompt,opts);
+ return(out&&Array.isArray(out.days)?out.days:[]).map(d=>({name:String(d.name||'תוכנית אימון'),ex:(Array.isArray(d.exercises)?d.exercises:[]).map(e=>{const byN=EX.find(x=>x.n.toLowerCase()===String(e.en||'').toLowerCase());return{text:String(e.text||e.en||''),name:String(e.text||''),sets:+e.sets||3,reps:+e.reps||10,weight:e.weight==null||e.weight===''?null:+e.weight,i:byN?byN.i:undefined}})})).filter(d=>d.ex.length)}
+async function imagesOK(){try{return !!(sampleFn&&sampleFn.limits&&(await sampleFn.limits()).images)}catch(e){return false}}
+function openImport(){const sh=document.createElement('div');sh.className='sheet';$('#layer').appendChild(sh);document.body.style.overflow='hidden';
+ const close=()=>{sh.remove();document.body.style.overflow=''};let blob=null,days=null;
+ const step1=async()=>{const img=await imagesOK();
+  sh.innerHTML=`<div class="wrap"><div class="top" style="background:var(--bg)"><button class="iconbtn" id="xb" aria-label="סגירה">${ic('x')}</button><h1 style="font-size:20px">ייבוא תוכנית אימונים</h1></div><div class="pad stack">
+  <p class="mute" style="margin:0">הדביקו את התוכנית או צלמו אותה. המערכת תזהה את הימים, התרגילים, הסטים, החזרות והמשקלים, ותציג לכם לאישור לפני שמירה.</p>
+  <textarea class="f" id="itx" rows="9" style="height:auto;padding:12px 14px;line-height:1.6;resize:vertical" placeholder="לדוגמה:&#10;אימון A – חזה וגב&#10;לחיצת חזה במוט 4x8 60 ק״ג&#10;פולי עליון 3x12&#10;חתירה בכבל בישיבה 3x10&#10;&#10;אימון B – רגליים&#10;סקוואט 4x6 80 ק״ג&#10;לחיצת רגליים 3x12"></textarea>
+  <label class="btn g w" for="ifile" id="ilab">${ic('camera')}צילום או העלאת תמונה של התוכנית</label><input type="file" id="ifile" accept="image/*" class="hidden">
+  <div id="iprev"></div>
+  <div class="xs mute" id="inote">${img?'':'קריאת תוכנית מתמונה זמינה כשמחוברים לחשבון Claude. אפשר תמיד להדביק טקסט.'}</div>
+  <div class="err" id="ierr"></div>
+  <button class="btn p w" id="igo">${ic('sparkle')}זיהוי התוכנית</button></div></div>`;
+  sh.querySelector('#xb').onclick=close;
+  if(!img){sh.querySelector('#ilab').classList.add('hidden')}
+  sh.querySelector('#ifile').onchange=e=>{const f=e.target.files[0];if(!f)return;blob=f;const u=URL.createObjectURL(f);sh.querySelector('#iprev').innerHTML=`<div class="card" style="padding:8px;display:flex;align-items:center;gap:10px"><img src="${u}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px"><span class="sm grow" style="flex:1">התמונה מוכנה לזיהוי</span><button class="iconbtn" id="irm" aria-label="הסרת תמונה">${ic('x')}</button></div>`;sh.querySelector('#irm').onclick=()=>{blob=null;sh.querySelector('#iprev').innerHTML='';sh.querySelector('#ifile').value=''}};
+  sh.querySelector('#igo').onclick=async()=>{const txt=sh.querySelector('#itx').value.trim();const er=sh.querySelector('#ierr');er.textContent='';
+   if(!txt&&!blob){er.textContent='הדביקו טקסט או העלו תמונה';return}
+   const b=sh.querySelector('#igo');b.disabled=true;b.textContent='מזהה את התוכנית…';
+   try{if(sampleFn){days=await parseAI(txt,blob)}else days=null}catch(e){days=null}
+   if(!days||!days.length){if(txt)days=parseLocal(txt);else{er.textContent='לא הצלחנו לקרוא את התמונה. נסו להדביק את התוכנית כטקסט.';b.disabled=false;b.innerHTML=ic('sparkle')+'זיהוי התוכנית';return}}
+   for(const d of days)for(const e of d.ex)if(e.i===undefined){const m=bestMatches(e.name||e.text);e.i=m.length?m[0].x.i:null}
+   if(!days.length||!days.some(d=>d.ex.length)){er.textContent='לא זוהו תרגילים. כתבו כל תרגיל בשורה נפרדת.';b.disabled=false;b.innerHTML=ic('sparkle')+'זיהוי התוכנית';return}
+   review()}};
+ const review=()=>{const nm=days.reduce((a,d)=>a+d.ex.filter(e=>e.i==null).length,0);
+  sh.innerHTML=`<div class="wrap"><div class="top" style="background:var(--bg)"><button class="iconbtn" id="xb" aria-label="חזרה">${ic('back')}</button><h1 style="font-size:20px">בדיקת התוכנית</h1><button class="btn p" id="isave">שמירה</button></div><div class="pad">
+  <p class="mute sm" style="margin:0 0 6px">זוהו ${days.length} ${days.length===1?'יום אימון':'ימי אימון'} ו־${days.reduce((a,d)=>a+d.ex.length,0)} תרגילים. לחצו על שם תרגיל כדי להחליף אותו.${nm?` <b style="color:var(--blushInk)">${nm} תרגילים צריכים בחירה ידנית.</b>`:''}</p>
+  ${days.map((d,k)=>`<div class="card" style="padding:14px;margin-top:12px"><input class="f" data-dn="${k}" value="${esc(d.name)}" aria-label="שם היום" style="font-weight:700;height:44px">
+   ${d.ex.map((e,j)=>{const x=e.i!=null?BYID[e.i]:null;return `<div style="display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)"><div class="th" ${thumb(x)} style="width:56px;height:42px"></div><div style="flex:1"><button class="nm" data-ch="${k}:${j}" style="font-weight:600;text-align:start;color:${x?'var(--ink)':'var(--blushInk)'}">${x?esc(x.h):'בחירת תרגיל'} ${ic('edit','mute')}</button><div class="xs mute">${esc(e.text)}</div>
+    <div style="display:flex;gap:6px;margin-top:6px;align-items:center;white-space:nowrap;flex-wrap:wrap" class="sm"><input class="f" data-v="${k}:${j}:sets" value="${e.sets}" inputmode="numeric" style="width:54px;height:36px;padding:0;text-align:center" aria-label="סטים">סטים<span class="mute">×</span><input class="f" data-v="${k}:${j}:reps" value="${e.reps}" inputmode="numeric" style="width:54px;height:36px;padding:0;text-align:center" aria-label="חזרות">חזרות<input class="f" data-v="${k}:${j}:weight" value="${e.weight??''}" placeholder="—" inputmode="decimal" style="width:60px;height:36px;padding:0;text-align:center" aria-label="משקל">ק״ג</div></div>
+    <button class="iconbtn" data-del="${k}:${j}" aria-label="הסרה">${ic('trash')}</button></div>`}).join('')}
+   <button class="addset" data-add="${k}" style="margin-top:10px">+ הוספת תרגיל ליום הזה</button></div>`).join('')}
+  </div></div>`;
+  sh.querySelector('#xb').onclick=step1;
+  sh.querySelectorAll('[data-dn]').forEach(i=>i.oninput=()=>{days[+i.dataset.dn].name=i.value});
+  sh.querySelectorAll('[data-v]').forEach(i=>i.oninput=()=>{const [k,j,f]=i.dataset.v.split(':');const v=i.value.replace(',','.');days[+k].ex[+j][f]=v===''?null:+v});
+  sh.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const [k,j]=b.dataset.del.split(':').map(Number);days[k].ex.splice(j,1);review()});
+  sh.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{const [k,j]=b.dataset.ch.split(':').map(Number);const e=days[k].ex[j];S.q=e.name||'';const m=bestMatches(e.name||e.text);if(!m.length)S.q='';S.grp='all';S.type='all';S.eq='all';openPicker(ids=>{e.i=ids[0];S.q='';review()},true)});
+  sh.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{S.q='';openPicker(ids=>{for(const i of ids)days[+b.dataset.add].ex.push({text:'',name:'',sets:3,reps:10,weight:null,i});review()})});
+  sh.querySelector('#isave').onclick=()=>{const R=days.map(d=>({id:'r'+Math.random().toString(36).slice(2,9),name:d.name.trim()||'תוכנית אימון',ex:d.ex.filter(e=>e.i!=null).map(e=>({i:e.i,n:Math.max(1,Math.min(10,+e.sets||3)),r:+e.reps||10,w:e.weight==null||isNaN(e.weight)?null:+e.weight}))})).filter(d=>d.ex.length);
+   if(!R.length){toast('בחרו לפחות תרגיל אחד');return}
+   S.profile.routines.push(...R);saveProfile();close();renderView();toast(`נשמרו ${R.length} ${R.length===1?'תוכנית':'תוכניות'} – אפשר להתחיל`)}};
+ step1()}
+
+
+/* ---------- weekly schedule ---------- */
+const DN=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'],DS=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
+const day0=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
+const addD=(t,n)=>{const d=new Date(t);d.setDate(d.getDate()+n);return day0(d)};
+const wkStart=t=>{const d=new Date(day0(t));return addD(d,-d.getDay())};
+function calPlan(t,sc){const d=day0(t);if(!sc.days.includes(new Date(d).getDay())||d<sc.start)return null;
+ let n=0;for(let x=sc.start;x<d;x=addD(x,1))if(sc.days.includes(new Date(x).getDay()))n++;
+ const id=sc.seq[n%sc.seq.length];return S.profile.routines.find(r=>r.id===id)||null}
+function lastSchedWorkout(){const sc=S.profile.schedule;if(!sc)return null;return S.workouts.find(w=>w.rid&&sc.seq.includes(w.rid))||null}
+function nextPos(){const sc=S.profile.schedule;if(!sc||!sc.seq.length)return 0;const w=lastSchedWorkout();if(!w)return (sc.offset||0)%sc.seq.length;
+ const p=w.sp!=null&&sc.seq[w.sp]===w.rid?w.sp:sc.seq.indexOf(w.rid);return (p+1)%sc.seq.length}
+function planFor(t){const sc=S.profile.schedule;if(!sc||!sc.days.length||!sc.seq.length)return null;
+ if(sc.mode==='cal')return calPlan(t,sc);
+ const d=day0(t),today=day0(Date.now()),R=S.profile.routines,find=id=>R.find(r=>r.id===id)||null;
+ const doneW=S.workouts.find(w=>day0(w.start)===d&&w.rid);
+ if(d<today)return doneW?find(doneW.rid):(sc.days.includes(new Date(d).getDay())?{missed:1,name:'',ex:[]}:null);
+ if(d===today&&doneW)return find(doneW.rid);
+ if(!sc.days.includes(new Date(d).getDay()))return null;
+ let k=0;const todayOpen=sc.days.includes(new Date(today).getDay())&&!S.workouts.some(w=>day0(w.start)===today&&w.rid);
+ for(let x=today;x<d;x=addD(x,1)){if(x===today?todayOpen:sc.days.includes(new Date(x).getDay()))k++}
+ return find(sc.seq[(nextPos()+k)%sc.seq.length])}
+const todayPlan=()=>{const r=planFor(Date.now());return r&&!r.missed?r:null};
+const didOn=t=>S.workouts.some(w=>day0(w.start)===day0(t));
+function nextPlan(){for(let k=1;k<=14;k++){const t=addD(Date.now(),k);const r=planFor(t);if(r&&!r.missed)return{t,r}}return null}
+function schedCard(){const sc=S.profile.schedule;
+ if(!sc)return `<button class="card row" id="sch" style="padding:16px;display:flex;gap:12px;align-items:center;width:100%;text-align:start;background:var(--sky)">${ic('clock')}<div style="flex:1"><b>תכנון שבועי</b><div class="xs mute">בחרו ימי אימון וסדר תוכניות מתחלף – למשל A·B·A ובשבוע הבא B·A·B</div></div>${ic('back','mute')}</button>`;
+ const tp=todayPlan(),done=didOn(Date.now()),nx=nextPlan(),ws=wkStart(Date.now());
+ const strip=[0,1,2,3,4,5,6].map(i=>{const t=addD(ws,i),r=planFor(t),isT=t===day0(Date.now()),ok=didOn(t);return `<div style="flex:1;text-align:center;padding:8px 2px;border-radius:12px;${isT?'background:var(--card);box-shadow:var(--shadow)':''}"><div class="xs mute">${DS[i]}</div><div style="font-weight:700;font-size:14px;min-height:21px;color:${r&&!r.missed?'var(--lavInk)':'var(--mute)'}">${r?(r.missed?'<span class="xs">דילוג</span>':esc(short(r.name))):'·'}</div><div style="height:16px">${ok?`<span style="color:var(--mintInk)">${ic('check')}</span>`:''}</div></div>`}).join('');
+ return `<div class="card" style="padding:16px;background:linear-gradient(135deg,var(--lav),var(--sky))">
+ <div style="display:flex;align-items:center;gap:8px"><div style="flex:1"><div class="xs mute">היום · יום ${DN[new Date().getDay()]}</div><div style="font-size:21px;font-weight:800;line-height:1.25">${tp?esc(tp.name):'יום מנוחה'}</div>
+ <div class="xs mute">${tp?(done?'האימון של היום בוצע ✓':`${tp.ex.length} תרגילים`):nx?`הבא: יום ${DN[new Date(nx.t).getDay()]} – ${esc(nx.r.name)}`:''}</div></div><button class="iconbtn" id="sch" aria-label="עריכת התכנון">${ic('edit')}</button></div>
+ ${tp&&!done?`<button class="btn p w" id="sgo" style="margin-top:12px;height:50px">${ic('play')}התחלת ${esc(tp.name)}</button>`:''}
+ <div style="display:flex;gap:2px;margin-top:12px;background:#ffffff80;border-radius:14px;padding:4px">${strip}</div></div>`}
+function short(n){const m=n.match(/(?:אימון|תוכנית|יום|workout|day)\s*([A-Za-zא-ת0-9]{1,2})(?=\s|$|[–\-:])/i);return m?m[1]:n.split(/\s+/).slice(0,2).join(' ').slice(0,8)}
+function bindSched(){const b=document.getElementById('sch');if(b)b.onclick=openSchedule;const g=document.getElementById('sgo');if(g)g.onclick=()=>{const r=todayPlan();if(r)newWorkout(r.name,null,r.ex,r.id)}}
+function openSchedule(){const R=S.profile.routines;const sh=document.createElement('div');sh.className='sheet';$('#layer').appendChild(sh);document.body.style.overflow='hidden';
+ const close=()=>{sh.remove();document.body.style.overflow=''};
+ const cur=S.profile.schedule;let days=cur?[...cur.days]:[0,2,4];let mode=cur&&cur.mode==='cal'?'cal':'done';let seq=cur?cur.seq.filter(id=>R.some(r=>r.id===id)):R.slice(0,2).map(r=>r.id);
+ const render=()=>{
+  const prev=()=>{if(!days.length||!seq.length)return'';const st=wkStart(Date.now());const keep=S.profile.schedule;const off=keep&&mode==='done'?((()=>{S.profile.schedule=Object.assign({},keep,{seq});const np=nextPos();S.profile.schedule=keep;let k=0;for(let x=st;x<day0(Date.now());x=addD(x,1))if(days.includes(new Date(x).getDay()))k++;return (np-k%seq.length+seq.length)%seq.length})()):0;const tmp={days:[...days].sort(),seq:seq.map((_,i)=>seq[(i+off)%seq.length]),start:st,mode:'cal'};S.profile.schedule=tmp;
+   const rows=[0,1,2].map(w=>`<tr><td class="xs mute" style="white-space:nowrap;padding-inline-end:6px">שבוע ${w+1}</td>${[0,1,2,3,4,5,6].map(i=>{const r=calPlan(addD(st,w*7+i),tmp);return `<td style="text-align:center;padding:3px"><div style="border-radius:10px;padding:6px 0;font-weight:700;font-size:13.5px;background:${r?'var(--lav)':'transparent'};color:${r?'var(--lavInk)':'var(--mute)'}">${r?esc(short(r.name)):'–'}</div></td>`}).join('')}</tr>`).join('');
+   S.profile.schedule=keep;
+   return `<h2>כך זה ייראה</h2><div class="card" style="padding:10px"><table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr><td></td>${DS.map(d=>`<td class="xs mute" style="text-align:center">${d}</td>`).join('')}</tr>${rows}</table></div>`};
+  sh.innerHTML=`<div class="wrap"><div class="top" style="background:var(--bg)"><button class="iconbtn" id="xb" aria-label="סגירה">${ic('x')}</button><h1 style="font-size:20px">תכנון שבועי</h1><button class="btn p" id="ssave">שמירה</button></div><div class="pad">
+  ${R.length?'':`<div class="card empty">קודם צריך תוכניות אימון. ייבאו תוכנית או שמרו אימון כשגרה, ואז חזרו לכאן.</div>`}
+  <h2 style="margin-top:6px">באילו ימים מתאמנים?</h2><div style="display:flex;gap:6px;flex-wrap:wrap">${DS.map((d,i)=>`<button class="chip ${days.includes(i)?'on':''}" data-d="${i}" style="min-width:46px">${d}</button>`).join('')}</div>
+  <h2>סדר התוכניות</h2><p class="sm mute" style="margin:-4px 0 10px">התוכניות מתחלפות לפי הסדר, וכל שבוע ממשיך מאיפה שהקודם נגמר. עם A ו־B ושלושה ימים בשבוע: השבוע A·B·A, ובשבוע הבא אוטומטית B·A·B.</p>
+  <div class="card list">${seq.map((id,k)=>`<div class="row"><b style="width:22px">${k+1}</b><select class="f" data-q="${k}" style="height:42px;flex:1">${R.map(r=>`<option value="${esc(r.id)}" ${r.id===id?'selected':''}>${esc(r.name)}</option>`).join('')}</select><button class="iconbtn" data-qd="${k}" aria-label="הסרה">${ic('trash')}</button></div>`).join('')||'<div class="empty sm">אין תוכניות בסדר</div>'}</div>
+  ${R.length?`<button class="addset" id="qadd" style="margin-top:8px">+ הוספת תוכנית לסדר</button>`:''}
+  <h2>איך להתקדם בסדר?</h2><div class="seg" style="display:flex"><button data-mo="done" class="${mode==='done'?'on':''}" style="flex:1">לפי מה שביצעתי</button><button data-mo="cal" class="${mode==='cal'?'on':''}" style="flex:1">לפי הלוח הקבוע</button></div>
+  <p class="xs mute" style="margin:6px 2px 0">${mode==='done'?'האימון הבא נקבע לפי האימון האחרון שסיימתם. פספסתם יום? הסדר לא מדלג, והאימון שלא נעשה מחכה לפעם הבאה.':'הסדר רץ לפי התאריכים, גם אם יום אימון פוספס.'}</p>
+  ${prev()}
+  ${cur?`<button class="btn d w" id="sdel" style="margin-top:18px">ביטול התכנון השבועי</button>`:''}</div></div>`;
+  sh.querySelector('#xb').onclick=close;
+  sh.querySelectorAll('[data-mo]').forEach(b=>b.onclick=()=>{mode=b.dataset.mo;render()});
+  sh.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const i=+b.dataset.d;days=days.includes(i)?days.filter(x=>x!==i):[...days,i];render()});
+  sh.querySelectorAll('[data-q]').forEach(x=>x.onchange=()=>{seq[+x.dataset.q]=x.value;render()});
+  sh.querySelectorAll('[data-qd]').forEach(b=>b.onclick=()=>{seq.splice(+b.dataset.qd,1);render()});
+  const qa=sh.querySelector('#qadd');if(qa)qa.onclick=()=>{const used=seq.length;seq.push(R[used%R.length].id);render()};
+  const sd=sh.querySelector('#sdel');if(sd)sd.onclick=()=>{delete S.profile.schedule;saveProfile();close();renderView()};
+  sh.querySelector('#ssave').onclick=()=>{if(!days.length){toast('בחרו לפחות יום אחד');return}if(!seq.length){toast('הוסיפו תוכנית לסדר');return}
+   const keepStart=cur&&JSON.stringify(cur.days)===JSON.stringify([...days].sort())&&JSON.stringify(cur.seq)===JSON.stringify(seq)?cur.start:wkStart(Date.now());
+   S.profile.schedule={days:[...days].sort(),seq,start:keepStart,mode};saveProfile();close();renderView();toast('התכנון השבועי נשמר')}};
+ render()}
+
+
+/* ---------- sound + keep screen awake ---------- */
+let actx=null,wl=null;
+const optOn=k=>!(S.profile&&S.profile.opts&&S.profile.opts[k]===false);
+function unlockAudio(){try{if(!actx){const A=window.AudioContext||window.webkitAudioContext;if(A)actx=new A()}if(actx&&actx.state==='suspended')actx.resume();
+ if(actx){const o=actx.createOscillator(),g=actx.createGain();g.gain.value=0.0001;o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.02)}}catch(e){}}
+function beep(n=3){if(!optOn('sound')||!actx)return;try{if(actx.state==='suspended')actx.resume();const t0=actx.currentTime+.02;
+ for(let i=0;i<n;i++){const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=i===n-1?1175:880;const t=t0+i*.32,d=i===n-1?.38:.16;
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d+.05)}}catch(e){}}
+async function keepAwake(){const want=!!S.active&&optOn('awake');try{if(want&&!wl&&'wakeLock' in navigator&&document.visibilityState==='visible'){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}
+ else if(!want&&wl){await wl.release();wl=null}}catch(e){wl=null}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();if(S.rest)renderRest()}});
+
+/* rest timer */
+let restT=null;
+function startRest(){unlockAudio();S.rest={end:Date.now()+S.restDefault*1000,total:S.restDefault*1000};renderRest()}
+function stopRest(){S.rest=null;clearInterval(restT);const w=$('#restw');if(w)w.innerHTML=''}
+function renderRest(){const w=$('#restw');if(!w)return;clearInterval(restT);if(!S.rest){w.innerHTML='';return}
+ w.innerHTML=`<div class="rest"><div class="card"><span class="mute sm">מנוחה</span><b id="rt"></b><button class="btn g" id="rm" style="min-height:38px;padding:0 10px">‎−15</button><button class="btn g" id="rp" style="min-height:38px;padding:0 10px">‎+15</button><button class="iconbtn" id="rx" aria-label="דילוג">${ic('x')}</button><div class="bar" id="rb"></div></div></div>`;
+ const up=()=>{const left=S.rest.end-Date.now();if(left<=0){stopRest();toast('המנוחה הסתיימה – לסט הבא!');beep(3);try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}return}$('#rt').textContent=clock(left);$('#rb').style.width=(100*left/S.rest.total)+'%'};
+ $('#rm').onclick=()=>{S.rest.end-=15000;up()};$('#rp').onclick=()=>{S.rest.end+=15000;S.rest.total+=15000;up()};$('#rx').onclick=stopRest;
+ up();restT=setInterval(up,250)}
+
+/* workout view (history) */
+function openWorkoutView(id){const w=S.workouts.find(x=>x.id===id);if(!w)return;const m=document.createElement('div');m.className='sheet';$('#layer').appendChild(m);document.body.style.overflow='hidden';
+ const close=()=>{m.remove();document.body.style.overflow=''};
+ m.innerHTML=`<div class="wrap"><div class="top" style="background:var(--bg)"><button class="iconbtn" id="xb" aria-label="חזרה">${ic('back')}</button><h1 style="font-size:20px">${esc(w.title)}</h1><button class="iconbtn" id="del" aria-label="מחיקת אימון">${ic('trash')}</button></div><div class="pad">
+ <p class="mute" style="margin:0 0 12px">${fmtDL(w.start)} · ${w.end?dur(w.end-w.start):''} · ${num(vol(w))} ק״ג נפח</p>
+ ${w.ex.map(e=>{const x=BYID[e.i]||{h:'?'};return `<div class="card wex"><div class="hd"><div class="th" ${thumb(x)}></div><button class="nm" data-open="${e.i}">${esc(x.h)}</button></div><table class="sets"><tr><th>סט</th><th>משקל</th><th>חזרות</th></tr>${e.sets.map((s,j)=>`<tr><td>${j+1}</td><td>${num(+s.w||0)} ק״ג</td><td>${+s.r}</td></tr>`).join('')}</table></div>`}).join('')}
+ <button class="btn s w" id="again" style="margin-top:14px">חזרה על האימון הזה</button></div></div>`;
+ m.querySelector('#xb').onclick=close;
+ m.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openEx(+b.dataset.open));
+ m.querySelector('#again').onclick=()=>{if(S.active){toast('יש אימון פעיל – סיימו אותו קודם');return}close();S.tab='workout';document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab==='workout'));newWorkout(w.title,null,w.ex.map(e=>({i:e.i,n:e.sets.length})),w.rid);const A=S.active;A.ex.forEach((e,k)=>e.sets.forEach((s,j)=>{const o=w.ex[k].sets[j];if(o){s.w=o.w;s.r=o.r}}));saveActive();renderView()};
+ m.querySelector('#del').onclick=()=>confirmBox('מחיקת האימון?','האימון יימחק מההיסטוריה ומהגרפים.','מחיקה',()=>{S.workouts=S.workouts.filter(x=>x.id!==id);remove(uPath()+'/workouts/'+id);close();renderView()})}
+
+/* ---------- progress ---------- */
+function vProgress(){const W=S.workouts;const now=Date.now();
+ const weekStart=t=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-d.getDay());return d.getTime()};
+ const weeks=[];for(let k=7;k>=0;k--){const s=weekStart(now)-k*7*864e5;weeks.push({s,v:W.filter(w=>weekStart(w.start)===s).reduce((a,w)=>a+vol(w),0),n:W.filter(w=>weekStart(w.start)===s).length})}
+ const mx=Math.max(1,...weeks.map(w=>w.v));
+ const month=W.filter(w=>now-w.start<30*864e5).length;
+ const ids=[...new Set(W.flatMap(w=>w.ex.map(e=>e.i)))];
+ const rows=ids.map(i=>{const H=exHistory(i);if(!H.length)return null;return{i,H,first:H[0].max,last:H[H.length-1].max,best:Math.max(...H.map(h=>h.max)),n:H.length,t:H[H.length-1].t}}).filter(Boolean).sort((a,b)=>b.t-a.t);
+ $('#view').innerHTML=`<div class="top"><h1>התקדמות</h1></div><div class="pad">
+ <h2 style="margin-top:4px">הגוף שלי</h2>${bodyCard()}
+ <h2>אימונים</h2><div class="kv"><div class="card"><span class="mute sm">אימונים ב־30 יום</span><b>${month}</b></div><div class="card"><span class="mute sm">סה״כ אימונים</span><b>${W.length}</b></div><div class="card"><span class="mute sm">נפח השבוע</span><b>${num(weeks[7].v)} <small>ק״ג</small></b></div><div class="card"><span class="mute sm">תרגילים שונים</span><b>${ids.length}</b></div></div>
+ <h2>נפח שבועי (ק״ג)</h2><div class="card" style="padding:14px"><div class="bars" dir="ltr">${weeks.map(w=>`<div title="${num(w.v)} ק״ג"><span style="height:${Math.max(2,100*w.v/mx)}%"></span><em>${new Date(w.s).getDate()}/${new Date(w.s).getMonth()+1}</em></div>`).join('')}</div></div>
+ <h2>משקלים לפי תרגיל</h2>${rows.length?`<div class="card list">${rows.map(r=>{const x=BYID[r.i]||{h:'?'};const g=r.last-r.first;return `<button class="row" data-open="${r.i}"><div class="th" ${thumb(x)} style="width:56px;height:42px"></div><div class="grow"><b>${esc(x.h)}</b><div class="xs mute">${r.n} אימונים · שיא ${num(r.best)} ק״ג · אחרון ${num(r.last)} ק״ג</div></div>${g>0?`<span class="up">+${num(g)} ק״ג</span>`:g<0?`<span class="mute sm">${num(g)} ק״ג</span>`:'<span class="mute sm">ללא שינוי</span>'}</button>`}).join('')}</div>`:`<div class="card empty">אחרי האימון הראשון יופיע כאן מעקב משקלים לכל מתקן ותרגיל.</div>`}
+ <h2>היסטוריית אימונים</h2>${W.length?`<div class="card list">${W.slice(0,60).map(w=>`<button class="row" data-wv="${esc(w.id)}"><div class="grow"><b>${esc(w.title)}</b><div class="xs mute">${fmtDL(w.start)} · ${w.ex.length} תרגילים · ${doneSets(w).length} סטים</div></div><span class="sm mute">${num(vol(w))} ק״ג</span></button>`).join('')}</div>`:''}</div>`;
+ document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openEx(+b.dataset.open));
+bindBody();
+ document.querySelectorAll('[data-wv]').forEach(b=>b.onclick=()=>openWorkoutView(b.dataset.wv))}
+
+
+/* ---------- body stats ---------- */
+const bmiOf=(w,h)=>w>0&&h>0?w/((h/100)**2):null;
+function bmiCat(b){if(b==null)return null;if(b<18.5)return['תת־משקל','sky'];if(b<25)return['תקין','mint'];if(b<30)return['עודף משקל','lav'];return['השמנה','blush']}
+const weights=()=>(S.profile.weights||[]).slice().sort((a,b)=>a.t-b.t);
+const curW=()=>{const W=weights();return W.length?W[W.length-1].v:null};
+function addWeight(v,t){S.profile.weights=(S.profile.weights||[]).filter(e=>day0(e.t)!==day0(t));S.profile.weights.push({t:day0(t)+12*36e5,v:+v});saveProfile()}
+function bodyCard(){const p=S.profile,W=weights(),cw=curW(),b=bmiOf(cw,p.height),c=bmiCat(b);
+ const first=W.length?W[0].v:null,ch=W.length>1?cw-first:0;
+ if(!p.height&&!W.length&&!p.age)return `<div class="card" style="padding:16px;background:var(--mint)"><b>נתוני גוף</b><p class="sm mute" style="margin:4px 0 12px">הזינו גיל, גובה ומשקל כדי לעקוב אחרי משקל הגוף ולקבל חישוב BMI אוטומטי.</p><button class="btn p w" id="bset">הזנת נתונים</button></div>`;
+ return `<div class="kv"><div class="card"><span class="mute sm">משקל נוכחי</span><b>${cw!=null?num(cw):'—'} <small>ק״ג</small></b>${W.length>1?`<span class="xs ${ch<0?'up':ch>0?'':'mute'}" style="${ch>0?'color:var(--blushInk);font-weight:700':''}">${ch<0?`ירידה של ${num(-ch)} ק״ג`:ch>0?`עלייה של ${num(ch)} ק״ג`:'ללא שינוי'}</span>`:''}</div>
+ <div class="card"><span class="mute sm">BMI</span><b>${b!=null?num(b):'—'}</b>${c?`<span class="tag ${c[1]}">${c[0]}</span>`:`<span class="xs mute">${p.height?'חסר משקל':'חסר גובה'}</span>`}</div>
+ <div class="card"><span class="mute sm">גובה</span><b>${p.height?num(p.height):'—'} <small>ס״מ</small></b></div><div class="card"><span class="mute sm">גיל</span><b>${p.age?ageNow():'—'}</b></div></div>
+ <div class="card" style="padding:12px;margin-top:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>משקל גוף לאורך זמן</b><button class="btn s" id="badd" style="min-height:38px">${ic('plus')}שקילה חדשה</button></div>
+ ${W.length?`<div class="fig" id="bfig"></div>`:`<div class="empty sm">עוד אין שקילות</div>`}
+ ${W.length?`<details style="margin-top:6px"><summary class="sm mute" style="cursor:pointer;padding:6px 0">כל השקילות (${W.length})</summary><div class="list">${W.slice().reverse().map(e=>`<div class="row" style="padding:8px 4px"><span class="grow sm">${fmtDL(e.t)}</span><b>${num(e.v)} ק״ג</b><span class="xs mute" style="min-width:58px;text-align:end">${p.height?'BMI '+num(bmiOf(e.v,p.height)):''}</span><button class="iconbtn" data-wd="${e.t}" aria-label="מחיקת שקילה">${ic('trash')}</button></div>`).join('')}</div></details>`:''}</div>`}
+function ageNow(){const p=S.profile;if(!p.age)return null;const y=Math.floor((Date.now()-(p.ageAt||Date.now()))/(365.25*864e5));return p.age+y}
+function bindBody(){const W=weights();const f=document.getElementById('bfig');if(f)lineChart(f,W.map(e=>({t:e.t,v:e.v})));
+ const a=document.getElementById('badd');if(a)a.onclick=()=>weighModal();const st=document.getElementById('bset');if(st)st.onclick=()=>bodyModal();
+ document.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>confirmBox('מחיקת השקילה?','השקילה תוסר מהמעקב.','מחיקה',()=>{S.profile.weights=(S.profile.weights||[]).filter(e=>String(e.t)!==b.dataset.wd);saveProfile();renderView()}))}
+function weighModal(){const m=document.createElement('div');m.className='modal';const today=new Date();const iso=new Date(today.getTime()-today.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+ m.innerHTML=`<div class="card"><h3>שקילה חדשה</h3><label class="sm" for="wv">משקל (ק״ג)</label><input class="f" id="wv" inputmode="decimal" value="${curW()??''}" style="margin:6px 0 12px;font-size:22px;text-align:center"><label class="sm" for="wdt">תאריך</label><input class="f" id="wdt" type="date" value="${iso}" max="${iso}" style="margin:6px 0 4px"><div class="xs mute" id="wb" style="min-height:20px;margin-bottom:10px"></div><div style="display:flex;gap:8px"><button class="btn g" id="no" style="flex:1">ביטול</button><button class="btn p" id="ok" style="flex:1">שמירה</button></div></div>`;
+ $('#layer').appendChild(m);const inp=m.querySelector('#wv');const upd=()=>{const b=bmiOf(+inp.value.replace(',','.'),S.profile.height);m.querySelector('#wb').textContent=b?`BMI: ${num(b)} · ${bmiCat(b)[0]}`:(S.profile.height?'':'הזינו גובה בפרופיל לחישוב BMI')};inp.oninput=upd;upd();inp.focus();inp.select();
+ m.onclick=e=>{if(e.target===m)m.remove()};m.querySelector('#no').onclick=()=>m.remove();
+ m.querySelector('#ok').onclick=()=>{const v=+inp.value.replace(',','.');if(!(v>20&&v<400)){toast('הזינו משקל תקין');return}const d=m.querySelector('#wdt').value;addWeight(v,d?new Date(d+'T12:00').getTime():Date.now());m.remove();renderView();toast('השקילה נשמרה')}}
+function bodyModal(){const p=S.profile;const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div class="card"><h3>נתונים אישיים</h3><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div><label class="sm" for="ba">גיל</label><input class="f" id="ba" inputmode="numeric" value="${ageNow()??''}" style="margin-top:6px;text-align:center"></div><div><label class="sm" for="bh">גובה (ס״מ)</label><input class="f" id="bh" inputmode="decimal" value="${p.height??''}" style="margin-top:6px;text-align:center"></div><div><label class="sm" for="bw">משקל (ק״ג)</label><input class="f" id="bw" inputmode="decimal" value="${curW()??''}" style="margin-top:6px;text-align:center"></div></div>
+ <div class="sm" id="bb" style="min-height:24px;margin:10px 0"></div><div style="display:flex;gap:8px"><button class="btn g" id="no" style="flex:1">ביטול</button><button class="btn p" id="ok" style="flex:1">שמירה</button></div></div>`;
+ $('#layer').appendChild(m);const g=id=>+m.querySelector(id).value.replace(',','.');
+ const upd=()=>{const b=bmiOf(g('#bw'),g('#bh'));m.querySelector('#bb').innerHTML=b?`BMI מחושב: <b>${num(b)}</b> · <span class="tag ${bmiCat(b)[1]}">${bmiCat(b)[0]}</span>`:''};m.querySelectorAll('input').forEach(i=>i.oninput=upd);upd();
+ m.onclick=e=>{if(e.target===m)m.remove()};m.querySelector('#no').onclick=()=>m.remove();
+ m.querySelector('#ok').onclick=()=>{const a=g('#ba'),h=g('#bh'),w=g('#bw');
+  if(a&&!(a>=10&&a<=110)){toast('גיל לא תקין');return}if(h&&!(h>=100&&h<=250)){toast('גובה בס״מ, למשל 172');return}if(w&&!(w>20&&w<400)){toast('משקל לא תקין');return}
+  if(a){p.age=Math.round(a);p.ageAt=Date.now()}if(h)p.height=h;if(w&&w!==curW())addWeight(w,Date.now());else saveProfile();m.remove();renderView();toast('הנתונים נשמרו')}}
+
+
+/* ---------- appearance ---------- */
+const PALS={lilac:['לילך','#8f7ee6','#5fb0de','#4fbf94'],sky:['תכלת','#5fb0de','#4fbf94','#8f7ee6'],mint:['מנטה','#4fbf94','#5fb0de','#8f7ee6'],pink:['ורוד','#ee8fb0','#8f7ee6','#5fb0de'],peach:['אפרסק','#f2a37a','#ee8fb0','#8f7ee6'],mono:['אפור','#8a8fa3','#a3a8b8','#b9bccb']};
+const defLook={mode:'light',pal:'lilac',ombre:true};
+function getLook(){let l=null;if(S.profile&&S.profile.look)l=S.profile.look;else{try{l=JSON.parse(localStorage.getItem('gym/look'))}catch(e){}}return Object.assign({},defLook,l||{})}
+let mq=null;
+function applyLook(L){L=L||getLook();const r=document.documentElement;
+ const dark=L.mode==='dark'||(L.mode==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);r.classList.toggle('dk',dark);r.classList.toggle('flat',!L.ombre);
+ const c=PALS[L.pal]?PALS[L.pal].slice(1):[L.pal,L.pal,L.pal];const [A,B,Cc]=c;const mix=(x,p,w)=>`color-mix(in srgb,${x} ${p}%,${w})`;
+ const set=(k,v)=>r.style.setProperty(k,v);
+ set('--pri',`light-dark(${mix(A,88,'black')},${mix(A,78,'white')})`);
+ set('--lav',`light-dark(${mix(A,15,'white')},${mix(A,22,'#16131d')})`);
+ set('--lavInk',`light-dark(${mix(A,72,'black')},${mix(A,55,'white')})`);
+ set('--g1',`light-dark(${mix(A,32,'white')},${mix(A,55,'#16131d')})`);
+ set('--g2',`light-dark(${mix(PALS[L.pal]?B:A,30,'white')},${mix(PALS[L.pal]?B:A,48,'#16131d')})`);
+ set('--g3',`light-dark(${mix(PALS[L.pal]?Cc:A,28,'white')},${mix(PALS[L.pal]?Cc:A,42,'#16131d')})`);
+ set('--b1',`light-dark(${mix(A,13,'white')},${mix(A,14,'#16131d')})`);set('--b2',`light-dark(${mix(B,11,'white')},${mix(B,12,'#16131d')})`);set('--b3',`light-dark(${mix(Cc,10,'white')},${mix(Cc,10,'#16131d')})`);
+ const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=dark?'#16131d':'#f6f4fb';
+ if(L.mode==='auto'&&!mq){mq=matchMedia('(prefers-color-scheme: dark)');mq.addEventListener('change',()=>applyLook())}}
+function saveLook(L){if(S.profile){S.profile.look=L;saveProfile()}try{localStorage.setItem('gym/look',JSON.stringify(L))}catch(e){}applyLook(L)}
+function lookHTML(){const L=getLook();
+ return `<h2>מראה</h2><div class="card" style="padding:16px"><label class="sm">מצב תצוגה</label><div class="seg" style="display:flex;margin:6px 0 16px" id="lmode">${[['light','בהיר'],['dark','כהה'],['auto','לפי הטלפון']].map(([k,l])=>`<button data-lm="${k}" class="${L.mode===k?'on':''}" style="flex:1">${l}</button>`).join('')}</div>
+ <label class="sm">צבע</label><div style="display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 16px">${Object.entries(PALS).map(([k,[n,a,b,c]])=>`<button data-lp="${k}" aria-label="${n}" title="${n}" style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,${a},${b} 60%,${c});box-shadow:0 0 0 ${L.pal===k?'3px var(--card),0 0 0 5px var(--ink)':'0 transparent'}"></button>`).join('')}
+ <label style="position:relative;width:44px;height:44px;border-radius:50%;background:conic-gradient(#ee8fb0,#f2a37a,#f3d36b,#4fbf94,#5fb0de,#8f7ee6,#ee8fb0);box-shadow:0 0 0 ${PALS[L.pal]?'0 transparent':'3px var(--card),0 0 0 5px var(--ink)'};cursor:pointer" title="צבע לבחירה"><input type="color" id="lcustom" value="${PALS[L.pal]?'#8f7ee6':esc(L.pal)}" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer" aria-label="בחירת צבע חופשי"></label></div>
+ <label style="display:flex;gap:12px;align-items:center;cursor:pointer"><input type="checkbox" id="lombre" ${L.ombre?'checked':''} style="width:22px;height:22px;accent-color:var(--pri)"><span><span class="sm" style="font-weight:600">צבעי מעבר (אומברה)</span><br><span class="xs mute">כבוי = צבע אחיד בכפתורים וברקע</span></span></label></div>`}
+function bindLook(){const L=getLook();
+ document.querySelectorAll('[data-lm]').forEach(b=>b.onclick=()=>{L.mode=b.dataset.lm;saveLook(L);renderView()});
+ document.querySelectorAll('[data-lp]').forEach(b=>b.onclick=()=>{L.pal=b.dataset.lp;saveLook(L);renderView()});
+ const c=document.getElementById('lcustom');if(c){c.oninput=()=>{L.pal=c.value;applyLook(L)};c.onchange=()=>{L.pal=c.value;saveLook(L);renderView()}}
+ const o=document.getElementById('lombre');if(o)o.onchange=()=>{L.ombre=o.checked;saveLook(L)}}
+
+/* ---------- profile ---------- */
+function vProfile(){const p=S.profile;
+ $('#view').innerHTML=`<div class="top"><h1>פרופיל</h1></div><div class="pad">
+ <div class="card" style="padding:18px;display:flex;align-items:center;gap:14px"><div class="logo" style="margin:0;width:56px;height:56px">${ic('user')}</div><div class="grow" style="flex:1"><b style="font-size:19px">${esc(p.name)}</b><div class="mute" dir="ltr" style="text-align:right">${esc(S.phone)}</div></div></div>
+ <div style="margin-top:10px">${BE.kind==='cloud'?`<span class="sync">${ic('cloud')}מסונכרן בענן – אפשר להתחבר מכל מכשיר</span>`:`<span class="sync loc">${ic('phone')}נשמר במכשיר הזה בלבד</span>`}</div>
+ ${lookHTML()}
+ <div id="fidw"></div>
+ <h2>נתונים אישיים</h2><button class="card row" id="pbody" style="padding:16px;display:flex;align-items:center;gap:12px;width:100%;text-align:start"><div style="flex:1"><div class="sm">${p.age?`גיל ${ageNow()}`:'גיל —'} · ${p.height?`${num(p.height)} ס״מ`:'גובה —'} · ${curW()!=null?`${num(curW())} ק״ג`:'משקל —'}</div><div class="xs mute">${bmiOf(curW(),p.height)?`BMI ${num(bmiOf(curW(),p.height))} · ${bmiCat(bmiOf(curW(),p.height))[0]}`:'לחצו להזנת גיל, גובה ומשקל'}</div></div>${ic('edit','mute')}</button>
+ <h2>הגדרות</h2><div class="card" style="padding:16px" class="stack"><label class="sm" for="pn">שם</label><input class="f" id="pn" value="${esc(p.name)}" style="margin:6px 0 14px">
+ <label class="sm">זמן מנוחה בין סטים</label><div class="seg" style="margin-top:6px" id="rs">${[60,90,120,180].map(s=>`<button data-s="${s}" class="${S.restDefault===s?'on':''}">${s<120?s+' שנ׳':s/60+' דק׳'}</button>`).join('')}</div>
+ ${[['sound','צפצוף בסוף המנוחה','שלושה צפצופים קצרים. באייפון במצב שקט לא יישמע.'],['awake','המסך נשאר דולק באימון','המסך לא נכבה כל עוד יש אימון פעיל, כדי לראות את הספירה ולשמוע את הצפצוף.']].map(([k,l,d])=>`<label style="display:flex;gap:12px;align-items:center;margin-top:16px;cursor:pointer"><input type="checkbox" data-opt="${k}" ${optOn(k)?'checked':''} style="width:22px;height:22px;accent-color:#8f7ee6;flex:none"><span style="flex:1"><span class="sm" style="font-weight:600">${l}</span><br><span class="xs mute">${d}</span></span></label>`).join('')}
+ <button class="btn s" id="tbeep" style="margin-top:12px;min-height:40px">בדיקת צליל</button></div>
+ <button class="btn g w" id="lo" style="margin-top:18px">התנתקות</button>
+ <button class="btn d w" id="wipe" style="margin-top:10px">${ic('trash')}מחיקת כל הנתונים</button>
+ <p class="xs mute" style="margin-top:18px">הדגמות התרגילים: מאגר free-exercise-db (רישיון פתוח).</p></div>`;
+ $('#pbody').onclick=()=>bodyModal();
+ bindLook();
+ pkAvailable().then(ok=>{const w=document.getElementById('fidw');if(!w)return;let on=false;try{on=!!localStorage.getItem('gym/pk/'+S.phone)}catch(e){}
+  if(!ok){w.innerHTML='';return}
+  w.innerHTML=`<h2>כניסה מהירה</h2><div class="card" style="padding:16px;display:flex;gap:12px;align-items:center">${ic('faceid')}<div style="flex:1"><b>Face ID / טביעת אצבע</b><div class="xs mute">${on?'מופעל במכשיר הזה – אפשר להיכנס בלי להקליד מספר':'כניסה בלי להקליד מספר טלפון'}</div></div>${on?'<span class="tag mint">מופעל</span>':'<button class="btn p" id="fidon" style="min-height:40px">הפעלה</button>'}</div>`;
+  const b=document.getElementById('fidon');if(b)b.onclick=pkCreate});
+ $('#pn').onchange=e=>{const v=e.target.value.trim();if(v){p.name=v;saveProfile();toast('נשמר')}};
+ document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{S.restDefault=+b.dataset.s;p.rest=S.restDefault;saveProfile();document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===b))});
+ $('#wipe').onclick=wipeAll;
+ document.querySelectorAll('[data-opt]').forEach(c=>c.onchange=()=>{p.opts=Object.assign({},p.opts||{},{[c.dataset.opt]:c.checked});saveProfile();keepAwake()});
+ $('#tbeep').onclick=()=>{unlockAudio();setTimeout(()=>beep(3),60)};
+ $('#lo').onclick=()=>{try{localStorage.removeItem('gym/last')}catch(e){}S.phone=null;S.profile=null;S.workouts=[];S.active=null;S.tab='workout';stopRest();renderLogin()}}
+
+
+function wipeAll(){const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div class="card"><h3>למחוק את כל הנתונים?</h3><p class="mute" style="margin:0 0 10px">יימחקו לצמיתות כל האימונים, התוכניות, התכנון השבועי, השקילות והנתונים האישיים של המספר ${esc(S.phone)}. אי אפשר לשחזר אותם.</p>
+ <label class="sm" for="wc">לאישור, הקלידו: מחק</label><input class="f" id="wc" autocomplete="off" style="margin:6px 0 14px">
+ <div style="display:flex;gap:8px"><button class="btn g" id="no" style="flex:1">ביטול</button><button class="btn d" id="yes" style="flex:1" disabled>מחיקה לצמיתות</button></div></div>`;
+ $('#layer').appendChild(m);const y=m.querySelector('#yes');m.querySelector('#wc').oninput=e=>{y.disabled=e.target.value.trim()!=='מחק'};
+ m.onclick=e=>{if(e.target===m)m.remove()};m.querySelector('#no').onclick=()=>m.remove();
+ y.onclick=async()=>{y.disabled=true;y.textContent='מוחק…';const ph=S.phone;
+  const ids=new Set(S.workouts.map(w=>w.id));try{(await local.list('athletes/'+ph+'/workouts')).forEach(w=>w&&ids.add(w.id))}catch(e){}
+  if(BE.kind==='cloud'){try{(await BE.list('athletes/'+ph+'/workouts')).forEach(w=>w&&ids.add(w.id))}catch(e){}}
+  clearTimeout(profTimer);
+  for(const id of ids)await remove('athletes/'+ph+'/workouts/'+id);
+  await remove('athletes/'+ph);
+  try{localStorage.removeItem('gym/active/'+ph);localStorage.removeItem('gym/last')}catch(e){}
+  m.remove();S.phone=null;S.profile=null;S.workouts=[];S.active=null;S.tab='workout';stopRest();renderLogin('כל הנתונים נמחקו.')}}
+
+
+/* ---------- Face ID / fingerprint (passkeys) ---------- */
+const PK_OK=!!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext);
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const enc=t=>new TextEncoder().encode(t),dec=b=>new TextDecoder().decode(b);
+async function pkAvailable(){try{return PK_OK&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()}catch(e){return false}}
+async function pkCreate(){const p=S.profile;try{
+ const c=await navigator.credentials.create({publicKey:{rp:{name:'Smart Workout'},user:{id:enc('sw:'+S.phone),name:S.phone,displayName:p.name||S.phone},challenge:rnd(32),
+  pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',requireResidentKey:true,userVerification:'required'},timeout:60000,attestation:'none'}});
+ if(!c)throw 0;try{localStorage.setItem('gym/pk/'+S.phone,'1')}catch(e){}toast('כניסה עם Face ID הופעלה');renderView()}
+ catch(e){toast(e&&e.name==='NotAllowedError'?'הפעולה בוטלה':'לא ניתן להפעיל במכשיר או בדפדפן הזה')}}
+async function pkLogin(){try{const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),userVerification:'required',timeout:60000}});
+ const h=a&&a.response&&a.response.userHandle?dec(a.response.userHandle):'';if(!h.startsWith('sw:'))throw 0;return h.slice(3)}catch(e){return null}}
+
+/* ---------- boot ---------- */
+(async()=>{
+ try{applyLook()}catch(e){}
+ try{const r=await fetch('data/exercises.json');EX=await r.json()}catch(e){$('#root').innerHTML='<div class="login"><div class="card">לא הצלחנו לטעון את מאגר התרגילים. רעננו את הדף.</div></div>';return}
+ EX.forEach(x=>{BYID[x.i]=x;x._s=(x.h+' '+x.n+' '+x.p.map(m=>MUS[m]).join(' ')+' '+x.s.map(m=>MUS[m]).join(' ')+' '+(EQ[x.e]||'')+' '+(TYPE[x.c]||'')).toLowerCase()});
+ const PI=n=>{const k=POP.indexOf(n);return k<0?999:k};EX.sort((a,b)=>PI(a.n)-PI(b.n)||(TYPE_ORDER[a.c]??9)-(TYPE_ORDER[b.c]??9)||(EQ_ORDER[a.e]??9)-(EQ_ORDER[b.e]??9)||a.h.localeCompare(b.h,'he'));
+ let last=null;try{last=localStorage.getItem('gym/last')}catch(e){}
+ if(last){await backendReady;let prof=null;try{prof=await BE.get('athletes/'+last)}catch(e){}if(!prof)prof=await local.get('athletes/'+last);if(prof){await enter(last,prof);return}}
+ renderLogin()})();
+}
+</script>
+</body>
+</html>
