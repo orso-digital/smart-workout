@@ -664,9 +664,17 @@ let actx=null,wl=null;
 const optOn=k=>!(S.profile&&S.profile.opts&&S.profile.opts[k]===false);
 function unlockAudio(){try{if(!actx){const A=window.AudioContext||window.webkitAudioContext;if(A)actx=new A()}if(actx&&actx.state==='suspended')actx.resume();
  if(actx){const o=actx.createOscillator(),g=actx.createGain();g.gain.value=0.0001;o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.02)}}catch(e){}}
-function beep(n=3){if(!optOn('sound')||!actx)return;try{if(actx.state==='suspended')actx.resume();const t0=actx.currentTime+.02;
- for(let i=0;i<n;i++){const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=i===n-1?1175:880;const t=t0+i*.32,d=i===n-1?.38:.16;
-  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d+.05)}}catch(e){}}
+const SOUNDS={beep:'צפצוף',bell:'פעמון',chime:'צלצול עולה',digital:'שעון דיגיטלי',gong:'גונג',whistle:'שריקה'};
+function tone(t,f,d,type='sine',vol=.32,f2){const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d*.8);
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d+.05)}
+function playSound(k){if(!actx)return;try{if(actx.state==='suspended')actx.resume();const t=actx.currentTime+.03;
+ if(k==='bell'){[0,.9].forEach(dt=>{tone(t+dt,880,1.6,'sine',.3);tone(t+dt,2200,.9,'sine',.08);tone(t+dt,1320,1.2,'sine',.1)})}
+ else if(k==='chime'){[1047,1319,1568,2093].forEach((f,i)=>tone(t+i*.13,f,.55,'triangle',.25))}
+ else if(k==='digital'){for(let r=0;r<2;r++)for(let i=0;i<4;i++)tone(t+r*.7+i*.11,2400,.07,'square',.08)}
+ else if(k==='gong'){tone(t,150,2.8,'sine',.45);tone(t,225,2.2,'sine',.2);tone(t,301,1.6,'sine',.12)}
+ else if(k==='whistle'){tone(t,1800,.35,'sine',.22,2600);tone(t+.45,1800,.6,'sine',.22,2600)}
+ else{for(let i=0;i<3;i++){const last=i===2;tone(t+i*.32,last?1175:880,last?.38:.16,'sine',.35)}}}catch(e){}}
+function beep(){if(!optOn('sound')||!actx)return;playSound((S.profile&&S.profile.opts&&S.profile.opts.snd)||'beep')}
 async function keepAwake(){const want=!!S.active&&optOn('awake');try{if(want&&!wl&&'wakeLock' in navigator&&document.visibilityState==='visible'){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}
  else if(!want&&wl){await wl.release();wl=null}}catch(e){wl=null}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();if(S.rest)renderRest()}});
@@ -772,9 +780,14 @@ function lookHTML(){const L=getLook();
  <label style="position:relative;width:44px;height:44px;border-radius:50%;background:conic-gradient(#ee8fb0,#f2a37a,#f3d36b,#4fbf94,#5fb0de,#8f7ee6,#ee8fb0);box-shadow:0 0 0 ${PALS[L.pal]?'0 transparent':'3px var(--card),0 0 0 5px var(--ink)'};cursor:pointer" title="צבע לבחירה"><input type="color" id="lcustom" value="${PALS[L.pal]?'#8f7ee6':esc(L.pal)}" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer" aria-label="בחירת צבע חופשי"></label></div>
  <label style="display:flex;gap:12px;align-items:center;cursor:pointer"><input type="checkbox" id="lombre" ${L.ombre?'checked':''} style="width:22px;height:22px;accent-color:var(--pri)"><span><span class="sm" style="font-weight:600">צבעי מעבר (אומברה)</span><br><span class="xs mute">כבוי = צבע אחיד בכפתורים וברקע</span></span></label></div>`}
 function bindLook(){const L=getLook();
- document.querySelectorAll('[data-lm]').forEach(b=>b.onclick=()=>{L.mode=b.dataset.lm;saveLook(L);renderView()});
- document.querySelectorAll('[data-lp]').forEach(b=>b.onclick=()=>{L.pal=b.dataset.lp;saveLook(L);renderView()});
- const c=document.getElementById('lcustom');if(c){c.oninput=()=>{L.pal=c.value;applyLook(L)};c.onchange=()=>{L.pal=c.value;saveLook(L);renderView()}}
+ const ring=on=>on?'0 0 0 3px var(--card),0 0 0 5px var(--ink)':'0 0 0 0 transparent';
+ const ui=()=>{document.querySelectorAll('[data-lm]').forEach(b=>b.classList.toggle('on',b.dataset.lm===L.mode));
+  document.querySelectorAll('[data-lp]').forEach(b=>b.style.boxShadow=ring(b.dataset.lp===L.pal));
+  const cl=document.getElementById('lcustom');if(cl)cl.parentElement.style.boxShadow=ring(!PALS[L.pal])};
+ document.querySelectorAll('[data-lm]').forEach(b=>b.onclick=()=>{L.mode=b.dataset.lm;saveLook(L);ui()});
+ document.querySelectorAll('[data-lp]').forEach(b=>b.onclick=()=>{L.pal=b.dataset.lp;saveLook(L);ui()});
+ const c=document.getElementById('lcustom');let ct=null;
+ if(c){c.oninput=()=>{L.pal=c.value;applyLook(L);ui();clearTimeout(ct);ct=setTimeout(()=>saveLook(L),600)};c.onchange=()=>{L.pal=c.value;clearTimeout(ct);saveLook(L);ui()}}
  const o=document.getElementById('lombre');if(o)o.onchange=()=>{L.ombre=o.checked;saveLook(L)}}
 
 /* ---------- profile ---------- */
@@ -787,8 +800,8 @@ function vProfile(){const p=S.profile;
  <h2>נתונים אישיים</h2><button class="card row" id="pbody" style="padding:16px;display:flex;align-items:center;gap:12px;width:100%;text-align:start"><div style="flex:1"><div class="sm">${p.age?`גיל ${ageNow()}`:'גיל —'} · ${p.height?`${num(p.height)} ס״מ`:'גובה —'} · ${curW()!=null?`${num(curW())} ק״ג`:'משקל —'}</div><div class="xs mute">${bmiOf(curW(),p.height)?`BMI ${num(bmiOf(curW(),p.height))} · ${bmiCat(bmiOf(curW(),p.height))[0]}`:'לחצו להזנת גיל, גובה ומשקל'}</div></div>${ic('edit','mute')}</button>
  <h2>הגדרות</h2><div class="card" style="padding:16px" class="stack"><label class="sm" for="pn">שם</label><input class="f" id="pn" value="${esc(p.name)}" style="margin:6px 0 14px">
  <label class="sm">זמן מנוחה בין סטים</label><div class="seg" style="margin-top:6px" id="rs">${[60,90,120,180].map(s=>`<button data-s="${s}" class="${S.restDefault===s?'on':''}">${s<120?s+' שנ׳':s/60+' דק׳'}</button>`).join('')}</div>
- ${[['sound','צפצוף בסוף המנוחה','שלושה צפצופים קצרים. באייפון במצב שקט לא יישמע.'],['awake','המסך נשאר דולק באימון','המסך לא נכבה כל עוד יש אימון פעיל, כדי לראות את הספירה ולשמוע את הצפצוף.']].map(([k,l,d])=>`<label style="display:flex;gap:12px;align-items:center;margin-top:16px;cursor:pointer"><input type="checkbox" data-opt="${k}" ${optOn(k)?'checked':''} style="width:22px;height:22px;accent-color:#8f7ee6;flex:none"><span style="flex:1"><span class="sm" style="font-weight:600">${l}</span><br><span class="xs mute">${d}</span></span></label>`).join('')}
- <button class="btn s" id="tbeep" style="margin-top:12px;min-height:40px">בדיקת צליל</button></div>
+ ${[['sound','צליל בסוף המנוחה','באייפון במצב שקט הצליל לא יישמע.'],['awake','המסך נשאר דולק באימון','המסך לא נכבה כל עוד יש אימון פעיל, כדי לראות את הספירה ולשמוע את הצפצוף.']].map(([k,l,d])=>`<label style="display:flex;gap:12px;align-items:center;margin-top:16px;cursor:pointer"><input type="checkbox" data-opt="${k}" ${optOn(k)?'checked':''} style="width:22px;height:22px;accent-color:#8f7ee6;flex:none"><span style="flex:1"><span class="sm" style="font-weight:600">${l}</span><br><span class="xs mute">${d}</span></span></label>`).join('')}
+ <div class="xs mute" style="margin:14px 0 6px">צליל סיום מנוחה (לחיצה משמיעה אותו)</div><div style="display:flex;flex-wrap:wrap;gap:8px">${Object.entries(SOUNDS).map(([k,l])=>`<button class="chip ${((p.opts&&p.opts.snd)||'beep')===k?'on':''}" data-snd="${k}">${l}</button>`).join('')}</div></div>
  <button class="btn g w" id="lo" style="margin-top:18px">התנתקות</button>
  <button class="btn d w" id="wipe" style="margin-top:10px">${ic('trash')}מחיקת כל הנתונים</button>
  <p class="xs mute" style="margin-top:18px">הדגמות התרגילים: מאגר free-exercise-db (רישיון פתוח).</p></div>`;
@@ -802,7 +815,7 @@ function vProfile(){const p=S.profile;
  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{S.restDefault=+b.dataset.s;p.rest=S.restDefault;saveProfile();document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===b))});
  $('#wipe').onclick=wipeAll;
  document.querySelectorAll('[data-opt]').forEach(c=>c.onchange=()=>{p.opts=Object.assign({},p.opts||{},{[c.dataset.opt]:c.checked});saveProfile();keepAwake()});
- $('#tbeep').onclick=()=>{unlockAudio();setTimeout(()=>beep(3),60)};
+ document.querySelectorAll('[data-snd]').forEach(b=>b.onclick=()=>{p.opts=Object.assign({},p.opts||{},{snd:b.dataset.snd});saveProfile();document.querySelectorAll('[data-snd]').forEach(x=>x.classList.toggle('on',x===b));unlockAudio();setTimeout(()=>playSound(b.dataset.snd),60)});
  $('#lo').onclick=()=>{try{localStorage.removeItem('gym/last')}catch(e){}S.phone=null;S.profile=null;S.workouts=[];S.active=null;S.tab='workout';stopRest();renderLogin()}}
 
 
