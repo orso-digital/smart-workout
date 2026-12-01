@@ -1,7 +1,7 @@
 /* Smooth exercise animation: a 2D rigged figure, pose keyframes per movement pattern, working muscles glow. */
 (function(){
 const LEN={to:56,ne:8,hd:10.5,ua:30,fa:27,th:40,sh:39,ft:13};
-const DEFS='<defs><linearGradient id="bodyG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#ece7f8"/><stop offset="1" stop-color="#d9d0ef"/></linearGradient><linearGradient id="bodyF" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4ddf4"/><stop offset="1" stop-color="#c7bce3"/></linearGradient><radialGradient id="headG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ddd5f0"/></radialGradient><filter id="mglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter></defs>';
+const defs=()=>`<defs><linearGradient id="bodyG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${C.b0}"/><stop offset=".55" stop-color="${C.b1}"/><stop offset="1" stop-color="${C.b2}"/></linearGradient><linearGradient id="bodyF" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${C.f1}"/><stop offset="1" stop-color="${C.f2}"/></linearGradient><radialGradient id="headG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${C.b0}"/><stop offset="1" stop-color="${C.b2}"/></radialGradient><linearGradient id="abg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${C.bg1}"/><stop offset=".55" stop-color="${C.bg2}"/><stop offset="1" stop-color="${C.bg3}"/></linearGradient><filter id="mglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter></defs>`;
 const R=Math.PI/180,dir=a=>[Math.cos(a*R),Math.sin(a*R)];
 const add=(p,v,l)=>[p[0]+v[0]*l,p[1]+v[1]*l];
 const ang=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0])/R;
@@ -130,9 +130,10 @@ const circ=(p,r,c,o=1)=>`<circle cx="${p[0].toFixed(1)}" cy="${Y(p[1]).toFixed(1
 function taper(a,b,w1,w2,c){const v=[b[0]-a[0],b[1]-a[1]],L=Math.hypot(...v)||1,n=[-v[1]/L,v[0]/L];
  const P=[[a[0]+n[0]*w1/2,a[1]+n[1]*w1/2],[b[0]+n[0]*w2/2,b[1]+n[1]*w2/2],[b[0]-n[0]*w2/2,b[1]-n[1]*w2/2],[a[0]-n[0]*w1/2,a[1]-n[1]*w1/2]];
  return `<polygon points="${P.map(pt).join(' ')}" fill="${c}"/>`+circ(a,w1/2,c)+circ(b,w2/2,c)}
-const C={near:'#f2eff9',far:'#dcd5ee',line:'#bdb3dc',skin:'#f5f2fb',eq:'#6f6690',eq2:'#a59dc0',bench:'#cfc8e3',p:'#6a52e6',s:'#f07fa8',ground:'#e6e0f4'};
+const C={near:'#f2eff9',far:'#dcd5ee',line:'#bdb3dc',skin:'#f5f2fb',eq:'#6f6690',eq2:'#a59dc0',bench:'#cfc8e3',p:'#6a52e6',s:'#f07fa8',glow:'#8f78ff',ground:'#e6e0f4',b0:'#ffffff',b1:'#ece7f8',b2:'#d9d0ef',f1:'#e4ddf4',f2:'#c7bce3',bg1:'#f7f4ff',bg2:'#eef6fc',bg3:'#f1faf5'};
+const syncC=()=>{if(window.MCOL)Object.assign(C,window.MCOL)};
 const OT=(a,b,w1,w2,c)=>taper(a,b,w1+2.6,w2+2.6,C.line)+taper(a,b,w1,w2,c===C.near?'url(#bodyG)':c===C.far?'url(#bodyF)':c);
-function draw(pat,eq,prim,sec,p,glow,labels,vb){const def=P[pat];let S0=lerp(def.A,def.B,p);let S1;
+function draw(pat,eq,prim,sec,p,glow,labels,vb){syncC();const def=P[pat];let S0=lerp(def.A,def.B,p);let S1;
  if(def.alt){S1=lerp(def.A,def.B,1-p);S0.L2=S1.L;S0.A2=S1.A}
  const S=solve(S0);const prone=def.A.prone;let o='';const pr=def.props||{};
  if(!pr.noground)o+=`<rect x="-400" y="${Y(G)}" width="1200" height="${G+400}" fill="${C.ground}"/>`;
@@ -158,7 +159,7 @@ function draw(pat,eq,prim,sec,p,glow,labels,vb){const def=P[pat];let S0=lerp(def
  o+=leg(S.L,C.near);
  // muscles (before near arm so arm sits on top of torso muscles)
  const shp=(s,col)=>s[0]==='t'?taper(s[1],s[2],s[3],s[4],col):circ(s[1],s[2],col);
- const mus=(list,col,op)=>{const sh=list.flatMap(m=>muscleShapes(S,m,prone));if(!sh.length)return'';return (col===C.p?`<g filter="url(#mglow)" opacity="${(.45+.55*glow).toFixed(2)}">${sh.map(s=>shp(s,'#8f78ff')).join('')}</g>`:'')+`<g opacity="${op.toFixed(2)}">${sh.map(s=>shp(s,col)).join('')}</g>`};
+ const mus=(list,col,op)=>{const sh=list.flatMap(m=>muscleShapes(S,m,prone));if(!sh.length)return'';return (col===C.p?`<g filter="url(#mglow)" opacity="${(.45+.55*glow).toFixed(2)}">${sh.map(s=>shp(s,C.glow)).join('')}</g>`:'')+`<g opacity="${op.toFixed(2)}">${sh.map(s=>shp(s,col)).join('')}</g>`};
  const armM=['biceps','triceps','forearms'];
  o+=mus(sec.filter(m=>!armM.includes(m)),C.s,.75)+mus(prim.filter(m=>!armM.includes(m)),C.p,.82+.18*glow);
  o+=arm(S.A,C.near);
@@ -187,7 +188,7 @@ function bbox(pat,want=1.5,pad=16){const def=P[pat];let x0=1e9,y0=1e9,x1=-1e9,y1
  return [x0,H-(y0+h),w,h]}
 function mount(el,x,labels){const pat=patternFor(x);const def=P[pat];const T=(def.T||2.8)*1000;let raf=0,t0=performance.now(),paused=false,pausedAt=0,seen=true;
  const r=el.getBoundingClientRect();const vb=bbox(pat,r.width&&r.height?r.width/r.height:1.5);
- el.innerHTML=`<svg viewBox="${vb.map(v=>v.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block" role="img" aria-label="הדגמה מונפשת"><defs><linearGradient id="bodyG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#ece7f8"/><stop offset="1" stop-color="#d9d0ef"/></linearGradient><linearGradient id="bodyF" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4ddf4"/><stop offset="1" stop-color="#c7bce3"/></linearGradient><radialGradient id="headG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ddd5f0"/></radialGradient><filter id="mglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter><linearGradient id="abg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7f4ff"/><stop offset=".55" stop-color="#eef6fc"/><stop offset="1" stop-color="#f1faf5"/></linearGradient></defs><rect x="-400" y="-400" width="1200" height="1200" fill="url(#abg)"/><g class="fig"></g></svg>`;
+ el.innerHTML=`<svg viewBox="${vb.map(v=>v.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block" role="img" aria-label="הדגמה מונפשת">${(syncC(),defs())}<rect x="-400" y="-400" width="1200" height="1200" fill="url(#abg)"/><g class="fig"></g></svg>`;
  const g=el.querySelector('.fig');const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const frame=now=>{const t=((paused?pausedAt:now)-t0)%T/T;const p=(1-Math.cos(2*Math.PI*t))/2;const e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
   g.innerHTML=draw(pat,x.e,x.p,x.s,def.alt?p:e,p,labels,vb);if(!paused&&seen)raf=requestAnimationFrame(frame)};
@@ -195,6 +196,6 @@ function mount(el,x,labels){const pat=patternFor(x);const def=P[pat];const T=(de
  if(reduce){paused=true;pausedAt=t0+T*.5}
  frame(performance.now());
  return{toggle(){paused=!paused;if(paused){pausedAt=performance.now();cancelAnimationFrame(raf)}else{t0+=performance.now()-pausedAt;raf=requestAnimationFrame(frame)}return paused},stop(){cancelAnimationFrame(raf);io.disconnect()},pattern:pat}}
-function thumb(x,want=1.4){const pat=patternFor(x);const vb=bbox(pat,want,4);return `<svg viewBox="${vb.map(v=>v.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block" aria-hidden="true">${DEFS}<rect x="-400" y="-400" width="1200" height="1200" fill="#f4f1fc"/>${draw(pat,x.e,x.p,x.s,.85,1)}</svg>`}
+function thumb(x,want=1.4){const pat=patternFor(x);const vb=bbox(pat,want,4);return `<svg viewBox="${vb.map(v=>v.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block" aria-hidden="true">${(syncC(),defs())}<rect x="-400" y="-400" width="1200" height="1200" fill="${C.bg1}"/>${draw(pat,x.e,x.p,x.s,.85,1)}</svg>`}
 window.ExAnim={mount,patternFor,draw,P,bbox,thumb};
 })();
