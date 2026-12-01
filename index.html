@@ -647,25 +647,26 @@ async function fileToText(f){const n=(f.name||'').toLowerCase(),t=f.type||'';
   return lines.join('\n').trim()}
  if(/\.(txt|md|text)$/.test(n)||t.startsWith('text/'))return await f.text();
  return null}
-function aiPrompt(txt){const list=EX.map(x=>x.i+'|'+x.h+'|'+x.n.replace(/\s*-\s*/g,' ')).join('\n');
+function aiPrompt(txt,compact){const list=compact?'':EX.map(x=>x.i+'|'+x.h+'|'+x.n.replace(/\s*-\s*/g,' ')).join('\n');
  return `You read a gym training program (Hebrew or English; typed text, a photo of a page/whiteboard/notebook, or a screenshot). Read it VERY carefully, character by character – including handwriting, tables and small print. Extract every training day.
 Return ONLY JSON in this exact shape:
 {"days":[{"name":"day title as written, e.g. אימון A – חזה וגב","pre":["before-workout instructions: warm-up, stretches, mobility, cardio before – one item per line, in Hebrew as written"],"exercises":[{"text":"the exercise name exactly as written","id":123,"sets":3,"reps":10,"weight":null,"note":"short Hebrew note with useful details from the row: machine/station number, seat height, weight description that is not a plain number (e.g. מוט 10 + 2.5 כל צד), rest time, remarks – or empty"}],"post":["after-workout instructions: stretches, cool-down, cardio after"],"tips":["general notes for this day: rest between sets, tempo, technique cues"]}]}
 Rules:
 - "exercises" = ONLY the actual strength/resistance exercises with sets and reps. NEVER put warm-up, stretches, mobility, foam rolling, walking/cardio, rest times or notes inside "exercises" – put them in "pre", "post" or "tips".
 - Anything written before the exercises (חימום, מתיחות, לפני האימון, הכנה) → "pre". Anything written after the exercises or marked סיום/אחרי האימון/בסוף/קירור/שחרור → "post". Notes like דגשים/הערות/מנוחה בין סטים → "tips". If a note says it applies to every workout, copy it into every day.
-- "id" = the number of the closest exercise from the EXERCISE LIST below (format id|Hebrew|English). Match the exact movement and equipment (machine vs. cable vs. dumbbell vs. barbell, incline/decline, seated/lying). If nothing is close, use null.
+${compact?'- Instead of "id", give "en": the standard English gym name of the exercise, precise about movement and equipment (e.g. "Close-Grip Front Lat Pulldown", "Straight-Arm Pulldown", "Preacher Curl", "Incline Dumbbell Curl", "Barbell Squat", "Leg Extensions", "Trap Bar Deadlift", "Seated Leg Curl", "Barbell Bench Press - Medium Grip", "Incline Dumbbell Press", "Cable Crossover", "Seated Dumbbell Press", "Reverse Machine Flyes", "Triceps Pushdown - Rope Attachment", "Triceps Pushdown", "Ab Crunch Machine", "Plank").':'- "id" = the number of the closest exercise from the EXERCISE LIST below (format id|Hebrew|English). Match the exact movement and equipment (machine vs. cable vs. dumbbell vs. barbell, incline/decline, seated/lying). If nothing is close, use null.'}
 - reps = a number (lower bound of a range like 8-12). sets default 3. weight in kg (number) or null. Keep the exercise order exactly as written. Do not invent anything that is not written.
 - If there is only one day, name it "תוכנית אימון".
 - Ignore personal details (name, age, height, body weight, date, logo, trainer name) and generic gym rules – put only training-relevant general rules in "tips".
 - Tables: read each row across its columns carefully (sets column vs reps column vs weight column vs station number). A reps range like 10/15 or 8-12 → the lower number. A station/machine number is NOT sets or reps – put it in note as "תחנה N".
 - If the program has a color legend or marks such as "every workout" vs "alternate workouts (אימון כן אימון לא)", create two days (אימון A and אימון B): exercises marked every-workout/fixed go in both, alternating ones are split between A and B, keeping the original order. Otherwise keep the days exactly as written.
 - Aerobic/cardio sections (treadmill, bike time, speed) → "post" (or "pre" if written as warm-up), not exercises.
-EXERCISE LIST:
-${list}
+${compact?'':'EXERCISE LIST:\n'+list}
 ${txt?'\nPROGRAM TEXT:\n'+txt:''}`}
 function aiDays(out){return(out&&Array.isArray(out.days)?out.days:[]).map(d=>{const arr=a=>(Array.isArray(a)?a:[]).map(x=>String(x||'').trim()).filter(Boolean);
- return{name:String(d.name||'תוכנית אימון'),pre:arr(d.pre),post:arr(d.post),tips:arr(d.tips),ex:(Array.isArray(d.exercises)?d.exercises:[]).map(e=>{const id=e.id!=null&&BYID[+e.id]?+e.id:(EX.find(x=>x.n.toLowerCase()===String(e.en||'').toLowerCase())||{}).i;
+ return{name:String(d.name||'תוכנית אימון'),pre:arr(d.pre),post:arr(d.post),tips:arr(d.tips),ex:(Array.isArray(d.exercises)?d.exercises:[]).map(e=>{let id=e.id!=null&&BYID[+e.id]?+e.id:(EX.find(x=>x.n.toLowerCase()===String(e.en||'').toLowerCase())||{}).i;
+  if(id==null&&e.text){const m=bestMatches(String(e.text).replace(/\([^)]*\)/g,' '));if(m.length&&m[0].s>=.6)id=m[0].x.i}
+  if(id==null&&e.en){const tk=t=>String(t).toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>1&&!['the','with','on','a','of','and'].includes(w));const q=tk(e.en);let best=null,bs=0;for(const x of EX){const n=tk(x.n);const c=q.filter(w=>n.includes(w)).length;const sc=2*c/(q.length+n.length);if(sc>bs){bs=sc;best=x}}if(best&&bs>=.5)id=best.i}
   return{text:String(e.text||''),name:String(e.text||''),note:String(e.note||'').trim(),sets:+e.sets||3,reps:+e.reps||10,weight:e.weight==null||e.weight===''||isNaN(+e.weight)?null:+e.weight,i:id}})}}).filter(d=>d.ex.length)}
 const dataURLtoBlob=u=>fetch(u).then(r=>r.blob());
 async function parseAI(txt,imgs){const opts={modelTier:'default'};if(imgs&&imgs.length)opts.images=await Promise.all(imgs.map(dataURLtoBlob));
@@ -676,10 +677,10 @@ async function gemModels(key){try{const c=JSON.parse(localStorage.getItem('gym/g
   const v=n=>parseFloat(n.match(/gemini-([\d.]+)/)[1]);l.sort((a,b)=>(/lite/.test(a)-/lite/.test(b))||v(b)-v(a))}catch(e){}
  if(!l.length)l=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash','gemini-3.5-flash-lite'];
  try{localStorage.setItem('gym/gm',JSON.stringify({t:Date.now(),l}))}catch(e){}return l}
-async function parseGeminiKey(txt,imgs,key,onStep){const list=(await gemModels(key)).slice(0,4);
- const mk=think=>({contents:[{role:'user',parts:[{text:aiPrompt(txt)},...(imgs||[]).map(u=>({inline_data:{mime_type:'image/jpeg',data:u.split(',')[1]}}))]}],generationConfig:{responseMimeType:'application/json',temperature:0,...(think?{thinkingConfig:{thinkingLevel:'low'}}:{})}});
+async function parseGeminiKey(txt,imgs,key,onStep){const all=await gemModels(key);const full=all.filter(n=>!/lite/.test(n)).slice(0,3),lite=all.filter(n=>/lite/.test(n)).slice(0,2);const list=[];for(let i=0;i<3;i++){if(full[i])list.push(full[i]);if(lite[i])list.push(lite[i])}
+ const mk=think=>({contents:[{role:'user',parts:[{text:aiPrompt(txt,1)},...(imgs||[]).map(u=>({inline_data:{mime_type:'image/jpeg',data:u.split(',')[1]}}))]}],generationConfig:{responseMimeType:'application/json',temperature:0,...(think?{thinkingConfig:{thinkingLevel:'low'}}:{})}});
  const errs=[];
- for(let round=0;round<2;round++){for(const m of list){let think=true;for(let a=0;a<2;a++){try{onStep&&onStep(m);
+ for(let round=0;round<3;round++){for(const m of list){let think=true;for(let a=0;a<2;a++){try{onStep&&onStep(m);
     const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),90000);
     const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(mk(think))});clearTimeout(to);
     const j=await r.json().catch(()=>({}));const msg=((j.error&&j.error.message)||'');
@@ -687,7 +688,7 @@ async function parseGeminiKey(txt,imgs,key,onStep){const list=(await gemModels(k
     if(!((j.candidates||[])[0]?.content)){errs.push(m+': empty '+((j.candidates||[])[0]?.finishReason||j.promptFeedback?.blockReason||''));break}
     const t=((j.candidates||[])[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('').trim().replace(/^```(json)?|```$/g,'');return aiDays(JSON.parse(t))}
    catch(e){if(/API key/.test(e.message))throw e;errs.push(m+': '+String(e.name==='AbortError'?'timeout':e.message||e).slice(0,140));if(!navigator.onLine)throw new Error('אין חיבור לאינטרנט');break}}}
-  if(round===0)await new Promise(r=>setTimeout(r,2500))}
+  if(round<2)await new Promise(r=>setTimeout(r,round?6000:2500))}
  throw new Error(errs.join(' || '))}
 async function parseGemini(txt,imgs,onStep){if(S.profile&&S.profile.gemKey)return parseGeminiKey(txt,imgs,S.profile.gemKey,onStep);const m=await import('./vendor/fbai.mjs');let app=m.getApps().find(a=>a.name==='ai');
  if(!app){app=m.initializeApp(window.FIREBASE_CONFIG,'ai');if(window.APPCHECK_KEY){try{m.initializeAppCheck(app,{provider:new m.ReCaptchaEnterpriseProvider(window.APPCHECK_KEY),isTokenAutoRefreshEnabled:true})}catch(e){}}}
