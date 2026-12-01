@@ -101,6 +101,14 @@ h2{font-size:19px;margin:22px 0 10px;font-weight:700}
 .th{width:78px;height:56px;border-radius:12px;background:#f4f1fc;flex:none;border:1px solid var(--line);overflow:hidden}
 .exr .nm{font-weight:600;line-height:1.3}
 .exr .en{font-size:13px;color:var(--mute);direction:ltr;text-align:end}
+.bmig{padding:14px 14px 12px;margin-top:10px}
+.bmibar{position:relative;display:flex;height:14px;border-radius:999px;margin:34px 0 4px;overflow:visible}
+.bmibar>i{display:block;height:100%}.bmibar>i:first-child{border-start-start-radius:999px;border-end-start-radius:999px}.bmibar>i:last-of-type{border-start-end-radius:999px;border-end-end-radius:999px}
+.bmibar>i.sky,.bmileg i.sky{background:color-mix(in srgb,var(--skyInk) 45%,var(--sky))}.bmibar>i.mint,.bmileg i.mint{background:color-mix(in srgb,var(--mintInk) 45%,var(--mint))}.bmibar>i.lav,.bmileg i.lav{background:color-mix(in srgb,var(--lavInk) 45%,var(--lav))}.bmibar>i.blush,.bmileg i.blush{background:color-mix(in srgb,var(--blushInk) 45%,var(--blush))}
+.bmipin{position:absolute;top:-6px;width:4px;height:26px;margin-inline-start:-2px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--card)}
+.bmipin em{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);font-style:normal;font-weight:700;font-size:13px;background:var(--ink);color:var(--card);padding:2px 8px;border-radius:8px;white-space:nowrap}
+.bmiticks{position:relative;height:16px;font-size:11px;color:var(--mute)}.bmiticks span{position:absolute;transform:translateX(50%)}
+.bmileg{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:8px;font-size:12.5px}.bmileg span{display:flex;align-items:center;gap:6px}.bmileg i{width:10px;height:10px;border-radius:3px;flex:none}.bmileg small{color:var(--mute)}
 .tag{display:inline-block;font-size:12.5px;padding:2px 9px;border-radius:999px;background:var(--lav);color:var(--lavInk);margin-top:4px;font-weight:500}
 .tag.sky{background:var(--sky);color:var(--skyInk)}.tag.mint{background:var(--mint);color:var(--mintInk)}.tag.blush{background:var(--blush);color:var(--blushInk)}
 .exr .grow{flex:1}
@@ -765,12 +773,23 @@ function bmiCat(b){if(b==null)return null;if(b<18.5)return['תת־משקל','sky
 const weights=()=>(S.profile.weights||[]).slice().sort((a,b)=>a.t-b.t);
 const curW=()=>{const W=weights();return W.length?W[W.length-1].v:null};
 function addWeight(v,t){S.profile.weights=(S.profile.weights||[]).filter(e=>day0(e.t)!==day0(t));S.profile.weights.push({t:day0(t)+12*36e5,v:+v});saveProfile()}
+function bmiGauge(b,h,w){if(b==null)return'';const lo=15,hi=40,P=v=>Math.max(1.5,Math.min(98.5,(v-lo)/(hi-lo)*100));
+ const seg=[[lo,18.5,'sky','תת־משקל'],[18.5,25,'mint','תקין'],[25,30,'lav','עודף משקל'],[30,hi,'blush','השמנה']];
+ const hm=(h/100)**2,minW=18.5*hm,maxW=24.9*hm;let note;
+ if(b<18.5)note=`כדי להגיע לטווח התקין: עלייה של כ־${num(Math.ceil((minW-w)*10)/10)} ק״ג`;else if(b>=25)note=`כדי להגיע לטווח התקין: ירידה של כ־${num(Math.ceil((w-maxW)*10)/10)} ק״ג`;else note='אתם בטווח התקין 👌';
+ const c=bmiCat(b);
+ return `<div class="card bmig"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>מדד BMI</b><span class="tag ${c[1]}" style="margin:0">${c[0]}</span></div>
+ <div class="bmibar">${seg.map(x=>`<i class="${x[2]}" style="width:${(x[1]-x[0])/(hi-lo)*100}%"></i>`).join('')}<span class="bmipin" style="inset-inline-start:${P(b)}%"><em>${num(b)}</em></span></div>
+ <div class="bmiticks">${[18.5,25,30].map(v=>`<span style="inset-inline-start:${P(v)}%">${num(v)}</span>`).join('')}</div>
+ <div class="bmileg">${seg.map(x=>`<span><i class="${x[2]}"></i>${x[3]} <small>${x[0]===lo?'מתחת ל־18.5':x[1]===hi?'30 ומעלה':'<bdi dir="ltr">'+num(x[0])+'–'+num(x[1])+'</bdi>'}</small></span>`).join('')}</div>
+ <div class="sm" style="margin-top:10px">טווח משקל תקין לגובה שלך: <b><bdi dir="ltr">${num(Math.round(minW*10)/10)}–${num(Math.round(maxW*10)/10)}</bdi> ק״ג</b></div><div class="xs mute" style="margin-top:2px">${note}</div></div>`}
 function bodyCard(){const p=S.profile,W=weights(),cw=curW(),b=bmiOf(cw,p.height),c=bmiCat(b);
  const first=W.length?W[0].v:null,ch=W.length>1?cw-first:0;
  if(!p.height&&!W.length&&!p.age)return `<div class="card" style="padding:16px;background:var(--mint)"><b>נתוני גוף</b><p class="sm mute" style="margin:4px 0 12px">הזינו גיל, גובה ומשקל כדי לעקוב אחרי משקל הגוף ולקבל חישוב BMI אוטומטי.</p><button class="btn p w" id="bset">הזנת נתונים</button></div>`;
  return `<div class="kv"><div class="card"><span class="mute sm">משקל נוכחי</span><b>${cw!=null?num(cw):'—'} <small>ק״ג</small></b>${W.length>1?`<span class="xs ${ch<0?'up':ch>0?'':'mute'}" style="${ch>0?'color:var(--blushInk);font-weight:700':''}">${ch<0?`ירידה של ${num(-ch)} ק״ג`:ch>0?`עלייה של ${num(ch)} ק״ג`:'ללא שינוי'}</span>`:''}</div>
  <div class="card"><span class="mute sm">BMI</span><b>${b!=null?num(b):'—'}</b>${c?`<span class="tag ${c[1]}">${c[0]}</span>`:`<span class="xs mute">${p.height?'חסר משקל':'חסר גובה'}</span>`}</div>
  <div class="card"><span class="mute sm">גובה</span><b>${p.height?num(p.height):'—'} <small>ס״מ</small></b></div><div class="card"><span class="mute sm">גיל</span><b>${p.age?ageNow():'—'}</b></div></div>
+ ${bmiGauge(b,p.height,cw)}
  <div class="card" style="padding:12px;margin-top:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>משקל גוף לאורך זמן</b><button class="btn s" id="badd" style="min-height:38px">${ic('plus')}שקילה חדשה</button></div>
  ${W.length?`<div class="fig" id="bfig"></div>`:`<div class="empty sm">עוד אין שקילות</div>`}
  ${W.length?`<details style="margin-top:6px"><summary class="sm mute" style="cursor:pointer;padding:6px 0">כל השקילות (${W.length})</summary><div class="list">${W.slice().reverse().map(e=>`<div class="row" style="padding:8px 4px"><span class="grow sm">${fmtDL(e.t)}</span><b>${num(e.v)} ק״ג</b><span class="xs mute" style="min-width:58px;text-align:end">${p.height?'BMI '+num(bmiOf(e.v,p.height)):''}</span><button class="iconbtn" data-wd="${e.t}" aria-label="מחיקת שקילה">${ic('trash')}</button></div>`).join('')}</div></details>`:''}</div>`}
