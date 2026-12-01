@@ -213,6 +213,8 @@ tr.done .chk{background:light-dark(#9fdcc0,#3f8f6c);color:light-dark(#1f5c42,#ff
 <script src="anim.js"></script>
 <script src="anatomy.js"></script>
 <script>
+window.PUSH_URL = '';
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyAW2GV7n3UjHjyaUMNy3jSJNzT1VrGLhvk",
   authDomain: "smart-workout-cf15f.firebaseapp.com",
@@ -881,12 +883,23 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 let restT=null;
 function startRest(){stopAlarm();unlockAudio();S.rest={end:Date.now()+S.restDefault*1000,total:S.restDefault*1000};renderRest();notifyWatch(S.restDefault)}
 function nextSetInfo(){const A=S.active;if(!A||!A.ex)return null;for(const e of A.ex){const j=e.sets.findIndex(x=>!x.done);if(j<0)continue;const x=e.sets[j],nm=(BYID[e.i]&&(BYID[e.i].h||BYID[e.i].n))||'התרגיל הבא';const w=x.w!==''&&x.w!=null?x.w+' ק״ג':'',r=x.r?x.r+' חזרות':'';return{t:'סט '+(j+1)+' מתוך '+e.sets.length+' – '+nm,b:[w,r].filter(Boolean).join(' × ')||'לסט הבא 💪'}}return{t:'סיימת את כל הסטים! 🎉',b:'כל הכבוד, אפשר לסיים את האימון'}}
-function notifyWatch(sec){const t=S.profile&&S.profile.ntfy;if(!t||sec<10)return;const n=nextSetInfo()||{t:'המנוחה נגמרה',b:'לסט הבא 💪'};try{fetch('https://ntfy.sh/'+encodeURIComponent(t)+'?delay='+sec+'s&title='+encodeURIComponent(n.t)+'&priority=5&tags=stopwatch&click='+encodeURIComponent(location.origin+location.pathname),{method:'POST',body:n.b}).catch(()=>{})}catch(e){}}
-function stopRest(){if(!S.active)stopAlarm();S.rest=null;clearInterval(restT);const w=$('#restw');if(w)w.innerHTML=''}
+function pushApi(path,data){const id=S.profile&&S.profile.push;if(!id||!window.PUSH_URL)return Promise.resolve(null);return fetch(window.PUSH_URL+path,{method:'POST',keepalive:true,body:JSON.stringify(Object.assign({id},data||{}))}).catch(()=>null)}
+function notifyWatch(sec){if(!(sec>0))return;const n=nextSetInfo()||{t:'המנוחה נגמרה',b:'לסט הבא 💪'};pushApi('/schedule',{delay:sec,title:n.t,body:n.b})}
+function ub64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+async function enablePush(){const p=S.profile;if(!window.PUSH_URL)return false;
+ if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){alertBox('קודם מתקינים את האתר במסך הבית: בספארי לוחצים על כפתור השיתוף ← "הוסף למסך הבית", ופותחים את האתר מהסמל החדש.');return false}
+ const perm=await Notification.requestPermission();if(perm!=='granted'){toast('לא אושרו התראות');return false}
+ try{const reg=await navigator.serviceWorker.ready;const {key}=await fetch(window.PUSH_URL+'/vapid').then(r=>r.json());
+  let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(key)});
+  const id=p.push||('sw-'+Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,10));
+  const r=await fetch(window.PUSH_URL+'/sub',{method:'POST',body:JSON.stringify({id,sub:sub.toJSON()})});if(!r.ok)throw new Error('sub '+r.status);
+  p.push=id;delete p.ntfy;saveProfile();return true}catch(e){toast('ההפעלה נכשלה: '+String(e&&e.message||e).slice(0,80));return false}}
+function alertBox(t){try{alert(t)}catch(e){toast(t)}}
+function stopRest(){if(S.rest&&S.rest.end-Date.now()>1500)pushApi('/cancel');if(!S.active)stopAlarm();S.rest=null;clearInterval(restT);const w=$('#restw');if(w)w.innerHTML=''}
 function renderRest(){const w=$('#restw');if(!w)return;clearInterval(restT);if(!S.rest){w.innerHTML='';return}
  w.innerHTML=`<div class="rest"><div class="card"><span class="mute sm">מנוחה</span><b id="rt"></b><button class="btn g" id="rm" style="min-height:38px;padding:0 10px">‎−15</button><button class="btn g" id="rp" style="min-height:38px;padding:0 10px">‎+15</button><button class="iconbtn" id="rx" aria-label="דילוג">${ic('x')}</button><div class="bar" id="rb"></div></div></div>`;
  const up=()=>{const left=S.rest.end-Date.now();if(left<=0){stopRest();startAlarm();return}$('#rt').textContent=clock(left);$('#rb').style.width=(100*left/S.rest.total)+'%'};
- $('#rm').onclick=()=>{S.rest.end-=15000;up()};$('#rp').onclick=()=>{S.rest.end+=15000;S.rest.total+=15000;up()};$('#rx').onclick=stopRest;
+ const rs=()=>{if(S.rest)notifyWatch(Math.round((S.rest.end-Date.now())/1000))};$('#rm').onclick=()=>{S.rest.end-=15000;up();rs()};$('#rp').onclick=()=>{S.rest.end+=15000;S.rest.total+=15000;up();rs()};$('#rx').onclick=stopRest;
  up();restT=setInterval(up,250)}
 
 /* workout view (history) */
@@ -1030,7 +1043,7 @@ function vProfile(){const p=S.profile;
  <h2>הגדרות</h2><div class="card" style="padding:16px" class="stack"><label class="sm" for="pn">שם</label><input class="f" id="pn" value="${esc(p.name)}" style="margin:6px 0 14px">
  <label class="sm">זמן מנוחה בין סטים</label><div class="seg" style="margin-top:6px" id="rs">${[60,90,120,180].map(s=>`<button data-s="${s}" class="${S.restDefault===s?'on':''}">${s<120?s+' שנ׳':s/60+' דק׳'}</button>`).join('')}</div>
  ${[['sound','צלצול בסוף המנוחה','מצלצל כמו שעון מעורר עד שלוחצים "עצירה" (עד דקה). באייפון במצב שקט לא יישמע.'],['awake','המסך נשאר דולק באימון','המסך לא נכבה כל עוד יש אימון פעיל, כדי לראות את הספירה ולשמוע את הצפצוף.']].map(([k,l,d])=>`<label style="display:flex;gap:12px;align-items:center;margin-top:16px;cursor:pointer"><input type="checkbox" data-opt="${k}" ${optOn(k)?'checked':''} style="width:22px;height:22px;accent-color:#8f7ee6;flex:none"><span style="flex:1"><span class="sm" style="font-weight:600">${l}</span><br><span class="xs mute">${d}</span></span></label>`).join('')}
- <label style="display:flex;gap:12px;align-items:center;margin-top:16px;cursor:pointer"><input type="checkbox" id="ntf" ${p.ntfy?'checked':''} style="width:22px;height:22px;accent-color:#8f7ee6;flex:none"><span style="flex:1"><span class="sm" style="font-weight:600">התראה לאפל ווטש בסוף המנוחה</span><br><span class="xs mute">רטט על היד גם כשהטלפון נעול, דרך האפליקציה החינמית ntfy.</span></span></label>${p.ntfy?`<div class="xs" style="margin:8px 34px 0 0;line-height:1.7">1. מתקינים באייפון את האפליקציה <b>ntfy</b> מה־App Store ומאשרים התראות.<br>2. באפליקציה לוחצים <b>+</b> ומדביקים את הקוד:<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><b dir="ltr" style="font-size:15px;user-select:all">${esc(p.ntfy)}</b><button class="btn s" id="ntfc" style="min-height:32px">העתקה</button></div></div>`:''}
+ ${window.PUSH_URL?`<label style="display:flex;gap:12px;align-items:center;margin-top:16px;cursor:pointer"><input type="checkbox" id="ntf" ${p.push?'checked':''} style="width:22px;height:22px;accent-color:#8f7ee6;flex:none"><span style="flex:1"><span class="sm" style="font-weight:600">התראה לאפל ווטש בסוף המנוחה</span><br><span class="xs mute">רטט על היד עם הסט הבא, גם כשהטלפון נעול. עובד כשהאתר מותקן במסך הבית.</span></span></label>${p.push?`<button class="btn s" id="ntft" style="min-height:34px;margin:8px 34px 0 0">שליחת התראת בדיקה</button>`:''}`:''}
  <div class="xs mute" style="margin:14px 0 6px">צליל סיום מנוחה (לחיצה משמיעה אותו)</div><div style="display:flex;flex-wrap:wrap;gap:8px">${Object.entries(SOUNDS).map(([k,l])=>`<button class="chip ${((p.opts&&p.opts.snd)||'beep')===k?'on':''}" data-snd="${k}">${l}</button>`).join('')}</div>
  <label class="xs mute" for="svol" style="display:block;margin:16px 0 4px">עוצמת הצלצול: <b id="svolv">${(p.opts&&p.opts.vol!=null)?p.opts.vol:80}%</b></label>
  <div style="display:flex;align-items:center;gap:10px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M4 10v4h4l5 4V6L8 10z"/></svg><input type="range" id="svol" min="10" max="100" step="10" value="${(p.opts&&p.opts.vol!=null)?p.opts.vol:80}" style="flex:1;accent-color:var(--pri);height:32px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></div></div>
@@ -1047,7 +1060,7 @@ function vProfile(){const p=S.profile;
  $('#pn').onchange=e=>{const v=e.target.value.trim();if(v){p.name=v;saveProfile();toast('נשמר')}};
  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{S.restDefault=+b.dataset.s;p.rest=S.restDefault;saveProfile();document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===b))});
  $('#wipe').onclick=wipeAll;
- {const nf=$('#ntf');if(nf)nf.onchange=()=>{if(nf.checked)p.ntfy='smartworkout-'+Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,8);else delete p.ntfy;saveProfile();renderView()};const nc=$('#ntfc');if(nc)nc.onclick=()=>{try{navigator.clipboard.writeText(p.ntfy);toast('הקוד הועתק')}catch(e){}}}
+ {const nf=$('#ntf');if(nf)nf.onchange=async()=>{if(nf.checked){const ok=await enablePush();if(!ok)nf.checked=false;else toast('ההתראות הופעלו')}else{delete p.push;saveProfile()}renderView()};const nt=$('#ntft');if(nt)nt.onclick=async()=>{const r=await pushApi('/test');const j=r&&await r.json().catch(()=>null);toast(j&&j.ok?'נשלחה התראת בדיקה ✓':'השליחה נכשלה'+(j&&(j.status||j.error)?' ('+(j.status||j.error)+')':''))}}
  document.querySelectorAll('[data-opt]').forEach(c=>c.onchange=()=>{p.opts=Object.assign({},p.opts||{},{[c.dataset.opt]:c.checked});saveProfile();keepAwake()});
  Object.keys(SOUNDS).forEach(k=>renderSnd(k));
  const sv=document.getElementById('svol');if(sv){sv.oninput=()=>{document.getElementById('svolv').textContent=sv.value+'%'};sv.onchange=()=>{p.opts=Object.assign({},p.opts||{},{vol:+sv.value});saveProfile();unlockAudio();renderSnd(curSnd()).then(()=>playSound(curSnd()))}}
