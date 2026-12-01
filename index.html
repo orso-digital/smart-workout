@@ -556,7 +556,7 @@ function bestMatches(text,k=1){if(!TOK)TOK=EX.map(x=>({x,h:normTok(x.h.replace(/
  const EQW=['במכונה','מכונה','בסמית','סמית','בכבל','כבל','בגומייה','גומייה','במזחלת','בכדור','בקטלבל'];const pen=toks=>toks.filter(b=>EQW.includes(b)&&!qt.some(a=>eq(a,b))).length*.1;
  return TOK.map(t=>({x:t.x,s:Math.max(sc(t.h)-pen(t.h),sc(t.hf)-pen(t.hf),t.al.length?sc(t.al):0,sc(t.n))+POPI(t.x.n)+(t.h.join(' ')===qt.join(' ')?.5:0)})).filter(r=>r.s>.34).sort((a,b)=>b.s-a.s).slice(0,k)}
 const PRE_RE=/(חימום|מתיחות|מתיחה|מתיחת|לפני\s*ה?אימון|warm\s*-?\s*up|stretch|הכנה לאימון|מוביליטי|mobility|הפעלה)/i,POST_RE=/(אחרי\s*ה?אימון|לאחר\s*ה?אימון|בסוף\s*ה?אימון|סיום\s*ה?אימון|בסיום|קירור|שחרור|cool\s*-?\s*down|after\s*(the\s*)?workout)/i,TIP_RE=/^(דגשים|דגש|הערות|הערה|טיפים|טיפ|חשוב|שימו לב|notes?|tips?)(?=[\s:\-–]|$)/i,ALL_RE=/(כל\s*אימון|בכל\s*אימון|כל\s*האימונים|every\s*workout|all\s*workouts)/i;
-function parseLocal(txt){const days=[];let cur=null,mode=null;const G={pre:[],post:[],tips:[]};
+function parseLocal(txt){const days=[];let cur=null,mode=null,cols=null;const G={pre:[],post:[],tips:[]};
  const addNote=(m,t)=>{t=t.replace(/^[\s•\-*–·]+/,'').trim();if(!t)return;const tgt=(!cur||ALL_RE.test(t)||ALL_RE.test(mode&&cur&&cur._h||''))?G:cur;(tgt[m]=tgt[m]||[]).push(t)};
  for(let line of txt.split(/\n+/)){line=line.replace(/^\s*\|+|\|+\s*$/g,'').replace(/^[\s•\-*–·\d]+[.)]\s*/,'').replace(/^[\s•\-*–·]+/,'').trim();if(!line)continue;
   const sr=line.match(/(\d+)\s*[x×X\*]\s*(\d+)(?:\s*[-–]\s*(\d+))?/)||line.match(/(\d+)\s*סטים?\D{0,12}?(\d+)(?:\s*[-–]\s*(\d+))?\s*חזרות/);
@@ -568,6 +568,12 @@ function parseLocal(txt){const days=[];let cur=null,mode=null;const G={pre:[],po
   if(label&&!sr&&(POST_RE.test(label)||TIP_RE.test(label)||PRE_RE.test(label)&&mode!=='post'&&(colon||!/(מתיחת|stretch)/i.test(label)))){mode=POST_RE.test(label)?'post':PRE_RE.test(label)?'pre':'tips';if(cur)cur._h=line;else G._h=line;
    if(colon&&colon[2].trim())addNote(mode,colon[2]);else if(!colon&&!/[:]$/.test(line)&&line.split(/\s+/).length>3)addNote(mode,line);continue}
   if(/\|/.test(line)&&/^(\s*(תרגיל|שם התרגיל|exercise|סטים|סט|sets|חזרות|reps|משקל|weight|ק"?ג|kg|מנוחה|rest|הערות|notes|#|מס'?)\s*\|?)+$/i.test(line))continue;
+  if(/\|.*\|/.test(line)&&/(סטים|סט|sets)/i.test(line)&&/(חזרות|reps)/i.test(line)){const hc=line.split('|').map(c=>c.trim());const fi=re=>hc.findIndex(c=>re.test(c));
+   cols={n:hc.length,name:fi(/(שם\s*ה?תרגיל|^תרגיל$|exercise)/i),sets:fi(/(סטים|^סט$|sets)/i),reps:fi(/(חזרות|reps)/i),w:fi(/(משקל|weight|ק"?ג|kg)/i),rest:fi(/(מנוחה|rest)/i),note:fi(/(הערות|notes)/i)};if(cols.name<0)cols.name=0;continue}
+  if(cols&&/\|/.test(line)){const c=line.split('|').map(x=>x.trim());if(c.length===cols.n&&c[cols.name]&&/[A-Za-z֐-׿]{2}/.test(c[cols.name])){const num=v=>{const m=String(v||'').match(/\d+(?:[.,]\d+)?/);return m?+m[0].replace(',','.'):null};
+    if(!cur){cur={name:'תוכנית אימון',ex:[],pre:[],post:[],tips:[]};days.push(cur)}
+    const nm=c[cols.name];const extra=[cols.rest>=0&&c[cols.rest]?'מנוחה '+c[cols.rest]:'',cols.note>=0?c[cols.note]:''].filter(Boolean).join(' · ');
+    cur.ex.push({text:nm+(extra?' ('+extra+')':''),name:nm,sets:num(c[cols.sets])||3,reps:num(c[cols.reps])||10,weight:cols.w>=0?num(c[cols.w]):null});continue}}
   let tsr=null,tw=null;if(!sr&&/\|/.test(line)){const cells=line.split('|').map(c=>c.trim());const nm=cells.findIndex(c=>/[A-Za-z֐-׿]{2}/.test(c)&&!/^(דקות|שניות|sec|min)/.test(c));
    const nums=cells.slice(nm+1).map(c=>c.match(/^(\d+(?:[.,]\d+)?)(?:\s*[-–]\s*\d+)?\s*(ק["״']?ג|kg|קילו)?$/i)).filter(Boolean);
    if(nm>=0&&nums.length>=2){tsr=[null,nums[0][1],nums[1][1]];if(nums[2])tw=nums[2][1].replace(',','.');const extra=cells.slice(nm+1).filter(c=>!/^\d/.test(c));line=cells[nm]+' '+tsr[1]+'x'+tsr[2]+(tw?' '+tw+' ק"ג':'')+(extra.length?' ('+extra.join(', ')+')':'')}}
@@ -579,6 +585,7 @@ function parseLocal(txt){const days=[];let cur=null,mode=null;const G={pre:[],po
   if(mode==='pre'&&(sr||tsr)&&(stretchy||timed)){addNote('pre',line);continue}
   mode=null;
   if(!sr&&!tsr&&!wm&&(timed||stretchy||/^[^:]{1,24}:/.test(line)||(PRE_RE.test(line)||POST_RE.test(line)))){addNote(POST_RE.test(line)?'post':PRE_RE.test(line)||stretchy?'pre':'tips',line);continue}
+  {const nm0=line.replace(/\([^)]*\)/g,' ').replace(/[\d|.,x×]+/g,' ').trim();if(nm0.split(/\s+/).length>5&&!bestMatches(nm0).some(m=>m.s>.5)){addNote('tips',line.replace(/^[\d\s|.]+/,''));continue}}
   if(!cur){cur={name:'תוכנית אימון',ex:[],pre:[],post:[],tips:[]};days.push(cur)}
   const S2=tsr||sr;
   const name=line.replace(/\([^)]*\)/g,' ').replace(/(\d+)\s*[x×X\*]\s*(\d+)(\s*[-–]\s*\d+)?/g,' ').replace(/\d+(?:[.,]\d+)?\s*(ק["״']?ג|kg|קילו)/gi,' ').replace(/\d+\s*סטים?|\d+\s*חזרות|סטים|חזרות/g,' ').replace(/\s+/g,' ').trim();
@@ -637,9 +644,9 @@ async function parseAI(txt,imgs){const opts={modelTier:'default'};if(imgs&&imgs.
 async function parseGemini(txt,imgs){const m=await import('./vendor/fbai.mjs');let app=m.getApps().find(a=>a.name==='ai');
  if(!app){app=m.initializeApp(window.FIREBASE_CONFIG,'ai');if(window.APPCHECK_KEY){try{m.initializeAppCheck(app,{provider:new m.ReCaptchaEnterpriseProvider(window.APPCHECK_KEY),isTokenAutoRefreshEnabled:true})}catch(e){}}}
  const ai=m.getAI(app,{backend:new m.GoogleAIBackend()});const parts=[aiPrompt(txt),...(imgs||[]).map(u=>({inlineData:{mimeType:'image/jpeg',data:u.split(',')[1]}}))];let last;
- for(const name of ['gemini-3.6-flash','gemini-3.5-flash','gemini-2.5-flash']){try{const md=m.getGenerativeModel(ai,{model:name,generationConfig:{responseMimeType:'application/json',temperature:0}});
-   const r=await md.generateContent(parts);let t=r.response.text().trim().replace(/^```(json)?|```$/g,'');return aiDays(JSON.parse(t))}catch(e){last=e;if(!/not.?found|404|unsupported|not supported|deprecat|retired|invalid model/i.test(String(e&&e.message)))break}}
- throw last}
+ const errs=[];for(const name of ['gemini-3.6-flash','gemini-3.5-flash','gemini-3-flash','gemini-2.5-flash']){try{const md=m.getGenerativeModel(ai,{model:name,generationConfig:{responseMimeType:'application/json',temperature:0}});
+   const r=await md.generateContent(parts);let t=r.response.text().trim().replace(/^```(json)?|```$/g,'');return aiDays(JSON.parse(t))}catch(e){last=e;errs.push(name+': '+String(e&&e.message||e).slice(0,160));if(/Failed to fetch|NetworkError|Load failed/i.test(String(e&&e.message)))break}}
+ const E=new Error(errs.join(' || '));throw E}
 window.__parseGemini=(t,i)=>parseGemini(t,i);
 async function imgToJpeg(f,max=2000){const u=URL.createObjectURL(f);try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('לא ניתן לפתוח את התמונה'));i.src=u});
  const sc=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);
@@ -650,7 +657,7 @@ async function pdfImages(buf,maxPages=5){if(!window.pdfjsLib)await loadScript('v
 async function imagesOK(){if(window.FIREBASE_CONFIG)return true;try{return !!(sampleFn&&sampleFn.limits&&(await sampleFn.limits()).images)}catch(e){return false}}
 function noteBox(k,f,t,ph,v){v=v||[];return `<details class="nbox" ${v.length?'open':''} style="margin-top:10px"><summary class="sm" style="font-weight:600;cursor:pointer">${t}${v.length?` <span class="mute xs">(${v.length})</span>`:` <span class="mute xs">– לא זוהה, אפשר להוסיף</span>`}</summary><textarea class="f" data-nt="${k}:${f}" rows="${Math.max(2,v.length+1)}" placeholder="${ph} – כל שורה דגש" style="height:auto;width:100%;box-sizing:border-box;margin-top:6px;padding:10px 12px;line-height:1.55;font-size:16px;resize:vertical">${esc(v.join('\n'))}</textarea></details>`}
 function openImport(){const sh=document.createElement('div');sh.className='sheet';$('#layer').appendChild(sh);document.body.style.overflow='hidden';
- const close=()=>{sh.remove();document.body.style.overflow=''};let imgs=[],days=null,keepTxt='';
+ const close=()=>{sh.remove();document.body.style.overflow=''};let imgs=[],pdfShots=[],days=null,keepTxt='',aiNote='';
  const step1=async()=>{const img=await imagesOK();
   sh.innerHTML=`<div class="wrap"><div class="top" style="background:var(--bg)"><button class="iconbtn" id="xb" aria-label="סגירה">${ic('x')}</button><h1 style="font-size:20px">ייבוא תוכנית אימונים</h1></div><div class="pad stack">
   <p class="mute" style="margin:0">הדביקו את התוכנית, העלו קובץ או צלמו אותה. המערכת תזהה את הימים, התרגילים, הסטים, החזרות והמשקלים – וגם דגשים לפני ואחרי האימון (חימום, מתיחות) בנפרד מהתרגילים. הכל יוצג לאישור לפני שמירה.</p>
@@ -661,14 +668,14 @@ function openImport(){const sh=document.createElement('div');sh.className='sheet
   <div class="err" id="ierr"></div>
   <button class="btn p w" id="igo">${ic('sparkle')}זיהוי התוכנית</button></div></div>`;
   sh.querySelector('#xb').onclick=close;
-  const er=sh.querySelector('#ierr'),no=sh.querySelector('#inote'),ta=sh.querySelector('#itx');ta.oninput=()=>{keepTxt=ta.value};
+  const er=sh.querySelector('#ierr'),no=sh.querySelector('#inote'),ta=sh.querySelector('#itx');ta.oninput=()=>{keepTxt=ta.value;if(!ta.value.trim())pdfShots=[]};
   const drawImgs=()=>{sh.querySelector('#iprev').innerHTML=imgs.length?`<div class="card" style="padding:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">${imgs.map((u,k)=>`<span style="position:relative"><img src="${u}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px;display:block"><button data-ri="${k}" aria-label="הסרה" style="position:absolute;top:-6px;inset-inline-end:-6px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--card);font-size:13px;line-height:1">✕</button></span>`).join('')}<span class="sm" style="flex:1;min-width:120px">${imgs.length===1?'התמונה מוכנה לזיהוי':imgs.length+' תמונות מוכנות לזיהוי'}</span></div>`:'';
    sh.querySelectorAll('[data-ri]').forEach(b=>b.onclick=()=>{imgs.splice(+b.dataset.ri,1);drawImgs()})};drawImgs();
   sh.querySelector('#ifile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;er.textContent='';
    for(const f of fs){const isImg=(f.type||'').startsWith('image/')||/\.(heic|heif|jpe?g|png|webp|gif|bmp)$/i.test(f.name);
     try{if(isImg){if(!img){er.textContent='קריאת תמונות לא זמינה כרגע. אפשר להעלות PDF, Word או Excel, או להדביק טקסט.';continue}no.textContent='מכין את התמונה…';imgs.push(await imgToJpeg(f));no.textContent='';continue}
      no.textContent='קורא את הקובץ…';const t=await fileToText(f);
-     if(t&&t.trim()){ta.value=(ta.value.trim()?ta.value.trim()+'\n\n':'')+t.trim();keepTxt=ta.value;no.innerHTML='✓ התוכן של <b>'+esc(f.name)+'</b> הועתק לתיבה למעלה – אפשר לבדוק ולתקן לפני הזיהוי.'}
+     if(t&&t.trim()){ta.value=(ta.value.trim()?ta.value.trim()+'\n\n':'')+t.trim();keepTxt=ta.value;if(img&&(/\.pdf$/i.test(f.name)||f.type==='application/pdf')){try{pdfShots.push(...await pdfImages(await f.arrayBuffer(),6))}catch(_){}}no.innerHTML='✓ התוכן של <b>'+esc(f.name)+'</b> הועתק לתיבה למעלה – אפשר לבדוק ולתקן לפני הזיהוי.'}
      else if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){if(!img){no.textContent='';er.textContent='ה־PDF הזה סרוק (תמונה בלי טקסט). צלמו מסך והדביקו טקסט.';continue}no.textContent='ה־PDF סרוק – ממיר את העמודים לתמונות…';imgs.push(...await pdfImages(await f.arrayBuffer()));no.textContent='✓ עמודי ה־PDF מוכנים לזיהוי.'}
      else{no.textContent='';er.textContent='לא נמצא טקסט בקובץ '+f.name}}
     catch(x){no.textContent='';er.textContent='לא הצלחנו לקרוא את '+f.name+': '+(x&&x.message||x)}}
@@ -676,7 +683,8 @@ function openImport(){const sh=document.createElement('div');sh.className='sheet
   sh.querySelector('#igo').onclick=async()=>{const txt=ta.value.trim();er.textContent='';
    if(!txt&&!imgs.length){er.textContent='הדביקו טקסט, העלו קובץ או צלמו תמונה';return}
    const b=sh.querySelector('#igo');b.disabled=true;b.textContent=imgs.length?'קורא את התמונה בעיון… (עד חצי דקה)':'מזהה את התוכנית…';let aiErr=null;days=null;
-   try{if(sampleFn)days=await parseAI(txt,imgs);else if(window.FIREBASE_CONFIG)days=await parseGemini(txt,imgs)}catch(e){aiErr=e;days=null;console.warn('AI parse failed',e)}
+   aiNote='';const allImgs=[...imgs,...pdfShots];try{if(sampleFn)days=await parseAI(txt,allImgs);else if(window.FIREBASE_CONFIG)days=await parseGemini(txt,allImgs)}catch(e){aiErr=e;days=null;console.warn('AI parse failed',e)}
+   if((!days||!days.length)&&(sampleFn||window.FIREBASE_CONFIG))aiNote=aiErr?'הזיהוי החכם לא הצליח, ולכן זה זיהוי בסיסי שעלול לטעות. סיבה: '+String(aiErr.message||aiErr).slice(0,300):'הזיהוי החכם לא החזיר תוצאה, ולכן זה זיהוי בסיסי שעלול לטעות.';
    const reset=()=>{b.disabled=false;b.innerHTML=ic('sparkle')+'זיהוי התוכנית'};
    if(!days||!days.length){if(txt)days=parseLocal(txt);else{er.textContent='לא הצלחנו לקרוא את התמונה'+(aiErr?' ('+String(aiErr.message||aiErr).slice(0,140)+')':'')+'. נסו תמונה חדה יותר או הדביקו את התוכנית כטקסט.';reset();return}}
    for(const d of days)for(const e of d.ex)if(e.i==null){const m=bestMatches(e.name||e.text);e.i=m.length?m[0].x.i:null}
@@ -684,7 +692,7 @@ function openImport(){const sh=document.createElement('div');sh.className='sheet
    review()}};
  const review=()=>{const nm=days.reduce((a,d)=>a+d.ex.filter(e=>e.i==null).length,0);
   sh.innerHTML=`<div class="wrap"><div class="top" style="background:var(--bg)"><button class="iconbtn" id="xb" aria-label="חזרה">${ic('back')}</button><h1 style="font-size:20px">בדיקת התוכנית</h1><button class="btn p" id="isave">שמירה</button></div><div class="pad">
-  <p class="mute sm" style="margin:0 0 6px">זוהו ${days.length} ${days.length===1?'יום אימון':'ימי אימון'} ו־${days.reduce((a,d)=>a+d.ex.length,0)} תרגילים. לחצו על שם תרגיל כדי להחליף אותו.${nm?` <b style="color:var(--blushInk)">${nm} תרגילים צריכים בחירה ידנית.</b>`:''}</p>
+  ${aiNote?`<div class="card" style="padding:10px 12px;margin-bottom:10px;border:1px solid var(--blushInk);color:var(--blushInk)" class="sm"><b>⚠️ שימו לב:</b> ${esc(aiNote)}</div>`:''}<p class="mute sm" style="margin:0 0 6px">זוהו ${days.length} ${days.length===1?'יום אימון':'ימי אימון'} ו־${days.reduce((a,d)=>a+d.ex.length,0)} תרגילים. לחצו על שם תרגיל כדי להחליף אותו.${nm?` <b style="color:var(--blushInk)">${nm} תרגילים צריכים בחירה ידנית.</b>`:''}</p>
   ${days.map((d,k)=>`<div class="card" style="padding:14px;margin-top:12px"><input class="f" data-dn="${k}" value="${esc(d.name)}" aria-label="שם היום" style="font-weight:700;height:44px">
    ${noteBox(k,'pre','לפני האימון','חימום, מתיחות, הכנה',d.pre)}
    ${d.ex.map((e,j)=>{const x=e.i!=null?BYID[e.i]:null;return `<div style="display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)"><div class="th" ${thumb(x)} style="width:56px;height:42px"></div><div style="flex:1"><button class="nm" data-ch="${k}:${j}" style="font-weight:600;text-align:start;color:${x?'var(--ink)':'var(--blushInk)'}">${x?esc(x.h):'בחירת תרגיל'} ${ic('edit','mute')}</button><div class="xs mute">${esc(e.text)}</div>
