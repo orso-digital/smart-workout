@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Smart Workout</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -50,6 +50,8 @@ html{background:var(--bg)}
 html{min-height:100%;min-height:100lvh;background-color:var(--bg);background-image:radial-gradient(60vw 40vh at 100% 0,var(--b1),transparent 70%),radial-gradient(50vw 40vh at 0 30%,var(--b2),transparent 70%),radial-gradient(60vw 40vh at 100% 100%,var(--b3),transparent 70%);background-attachment:fixed;min-height:100%}
 body{margin:0;background:transparent;color:var(--ink);font:16px/1.5 Heebo,system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
+input,select,textarea{font-size:max(16px,1em)!important}
+html,body,button,a,input,label{touch-action:manipulation}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .app{max-width:760px;margin:0 auto;min-height:100%;padding-bottom:96px}
@@ -773,12 +775,12 @@ function bmiCat(b){if(b==null)return null;if(b<18.5)return['תת־משקל','sky
 const weights=()=>(S.profile.weights||[]).slice().sort((a,b)=>a.t-b.t);
 const curW=()=>{const W=weights();return W.length?W[W.length-1].v:null};
 function addWeight(v,t){S.profile.weights=(S.profile.weights||[]).filter(e=>day0(e.t)!==day0(t));S.profile.weights.push({t:day0(t)+12*36e5,v:+v});saveProfile()}
-function bmiGauge(b,h,w){if(b==null)return'';const lo=15,hi=40,P=v=>Math.max(1.5,Math.min(98.5,(v-lo)/(hi-lo)*100));
+function bmiGauge(b,h,w,flat){if(b==null)return'';const lo=15,hi=40,P=v=>Math.max(1.5,Math.min(98.5,(v-lo)/(hi-lo)*100));
  const seg=[[lo,18.5,'sky','תת־משקל'],[18.5,25,'mint','תקין'],[25,30,'lav','עודף משקל'],[30,hi,'blush','השמנה']];
  const hm=(h/100)**2,minW=18.5*hm,maxW=24.9*hm;let note;
  if(b<18.5)note=`כדי להגיע לטווח התקין: עלייה של כ־${num(Math.ceil((minW-w)*10)/10)} ק״ג`;else if(b>=25)note=`כדי להגיע לטווח התקין: ירידה של כ־${num(Math.ceil((w-maxW)*10)/10)} ק״ג`;else note='אתם בטווח התקין 👌';
  const c=bmiCat(b);
- return `<div class="card bmig"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>מדד BMI</b><span class="tag ${c[1]}" style="margin:0">${c[0]}</span></div>
+ return `<div class="${flat?'':'card '}bmig"${flat?' style="padding:0;margin:4px 0 0"':''}><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>מדד BMI</b><span class="tag ${c[1]}" style="margin:0">${c[0]}</span></div>
  <div class="bmibar">${seg.map(x=>`<i class="${x[2]}" style="width:${(x[1]-x[0])/(hi-lo)*100}%"></i>`).join('')}<span class="bmipin" style="inset-inline-start:${P(b)}%"><em>${num(b)}</em></span></div>
  <div class="bmiticks">${[18.5,25,30].map(v=>`<span style="inset-inline-start:${P(v)}%">${num(v)}</span>`).join('')}</div>
  <div class="bmileg">${seg.map(x=>`<span><i class="${x[2]}"></i>${x[3]} <small>${x[0]===lo?'מתחת ל־18.5':x[1]===hi?'30 ומעלה':'<bdi dir="ltr">'+num(x[0])+'–'+num(x[1])+'</bdi>'}</small></span>`).join('')}</div>
@@ -806,7 +808,7 @@ function bodyModal(){const p=S.profile;const m=document.createElement('div');m.c
  m.innerHTML=`<div class="card"><h3>נתונים אישיים</h3><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div><label class="sm" for="ba">גיל</label><input class="f" id="ba" inputmode="numeric" value="${ageNow()??''}" style="margin-top:6px;text-align:center"></div><div><label class="sm" for="bh">גובה (ס״מ)</label><input class="f" id="bh" inputmode="decimal" value="${p.height??''}" style="margin-top:6px;text-align:center"></div><div><label class="sm" for="bw">משקל (ק״ג)</label><input class="f" id="bw" inputmode="decimal" value="${curW()??''}" style="margin-top:6px;text-align:center"></div></div>
  <div class="sm" id="bb" style="min-height:24px;margin:10px 0"></div><div style="display:flex;gap:8px"><button class="btn g" id="no" style="flex:1">ביטול</button><button class="btn p" id="ok" style="flex:1">שמירה</button></div></div>`;
  $('#layer').appendChild(m);const g=id=>+m.querySelector(id).value.replace(',','.');
- const upd=()=>{const b=bmiOf(g('#bw'),g('#bh'));m.querySelector('#bb').innerHTML=b?`BMI מחושב: <b>${num(b)}</b> · <span class="tag ${bmiCat(b)[1]}">${bmiCat(b)[0]}</span>`:''};m.querySelectorAll('input').forEach(i=>i.oninput=upd);upd();
+ const upd=()=>{const b=bmiOf(g('#bw'),g('#bh'));m.querySelector('#bb').innerHTML=b?bmiGauge(b,g('#bh'),g('#bw'),1):''};m.querySelectorAll('input').forEach(i=>i.oninput=upd);upd();
  m.onclick=e=>{if(e.target===m)m.remove()};m.querySelector('#no').onclick=()=>m.remove();
  m.querySelector('#ok').onclick=()=>{const a=g('#ba'),h=g('#bh'),w=g('#bw');
   if(a&&!(a>=10&&a<=110)){toast('גיל לא תקין');return}if(h&&!(h>=100&&h<=250)){toast('גובה בס״מ, למשל 172');return}if(w&&!(w>20&&w<400)){toast('משקל לא תקין');return}
@@ -872,7 +874,7 @@ function vProfile(){const p=S.profile;
  <div style="margin-top:10px">${BE.kind==='cloud'?`<span class="sync">${ic('cloud')}מסונכרן בענן – אפשר להתחבר מכל מכשיר</span>`:`<span class="sync loc">${ic('phone')}נשמר במכשיר הזה בלבד</span>`}</div>
  ${lookHTML()}
  <div id="fidw"></div>
- <h2>נתונים אישיים</h2><button class="card row" id="pbody" style="padding:16px;display:flex;align-items:center;gap:12px;width:100%;text-align:start"><div style="flex:1"><div class="sm">${p.age?`גיל ${ageNow()}`:'גיל —'} · ${p.height?`${num(p.height)} ס״מ`:'גובה —'} · ${curW()!=null?`${num(curW())} ק״ג`:'משקל —'}</div><div class="xs mute">${bmiOf(curW(),p.height)?`BMI ${num(bmiOf(curW(),p.height))} · ${bmiCat(bmiOf(curW(),p.height))[0]}`:'לחצו להזנת גיל, גובה ומשקל'}</div></div>${ic('edit','mute')}</button>
+ <h2>נתונים אישיים</h2><button class="card row" id="pbody" style="padding:16px;display:flex;align-items:center;gap:12px;width:100%;text-align:start"><div style="flex:1"><div class="sm">${p.age?`גיל ${ageNow()}`:'גיל —'} · ${p.height?`${num(p.height)} ס״מ`:'גובה —'} · ${curW()!=null?`${num(curW())} ק״ג`:'משקל —'}</div><div class="xs mute">${bmiOf(curW(),p.height)?`BMI ${num(bmiOf(curW(),p.height))} · ${bmiCat(bmiOf(curW(),p.height))[0]}`:'לחצו להזנת גיל, גובה ומשקל'}</div></div>${ic('edit','mute')}</button>${bmiOf(curW(),p.height)?bmiGauge(bmiOf(curW(),p.height),p.height,curW()):''}
  <h2>הגדרות</h2><div class="card" style="padding:16px" class="stack"><label class="sm" for="pn">שם</label><input class="f" id="pn" value="${esc(p.name)}" style="margin:6px 0 14px">
  <label class="sm">זמן מנוחה בין סטים</label><div class="seg" style="margin-top:6px" id="rs">${[60,90,120,180].map(s=>`<button data-s="${s}" class="${S.restDefault===s?'on':''}">${s<120?s+' שנ׳':s/60+' דק׳'}</button>`).join('')}</div>
  ${[['sound','צלצול בסוף המנוחה','מצלצל כמו שעון מעורר עד שלוחצים "עצירה" (עד דקה). באייפון במצב שקט לא יישמע.'],['awake','המסך נשאר דולק באימון','המסך לא נכבה כל עוד יש אימון פעיל, כדי לראות את הספירה ולשמוע את הצפצוף.']].map(([k,l,d])=>`<label style="display:flex;gap:12px;align-items:center;margin-top:16px;cursor:pointer"><input type="checkbox" data-opt="${k}" ${optOn(k)?'checked':''} style="width:22px;height:22px;accent-color:#8f7ee6;flex:none"><span style="flex:1"><span class="sm" style="font-weight:600">${l}</span><br><span class="xs mute">${d}</span></span></label>`).join('')}
