@@ -27,7 +27,7 @@
 --sky:light-dark(#e0f1fa,#1e3140);--skyInk:light-dark(#2f7ea8,#9fd3ef);--mint:light-dark(#dff4ea,#1c3329);--mintInk:light-dark(#2d8660,#9be0bf);
 --blush:light-dark(#fbe5ec,#3a2230);--blushInk:light-dark(#b9506f,#f3afc4);--danger:light-dark(#fbe5ec,#3a2230);--dangerInk:light-dark(#b9506f,#f3afc4);--body:light-dark(#e6e1f1,#3a3449);--shadow:0 1px 2px #2a1f5510,0 6px 20px #2a1f550d}
 :root.dk{color-scheme:dark;--shadow:none}
-:root.flat{--grad:var(--g1)}:root.flat body{background-image:none}
+:root.flat{--grad:var(--g1)}:root.flat{background-image:none}
 
 @font-face{font-family:Plex;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-sans-hebrew-hebrew-500-normal.woff2) format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
 @font-face{font-family:Plex;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-sans-hebrew-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
@@ -45,8 +45,8 @@ h1,.top h1,.login h1{font-weight:700;letter-spacing:-.3px}h2,h3{font-weight:600}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 html{background:var(--bg)}
-html.onlogin{background:#ece6fd}
-body{margin:0;background:var(--bg) fixed;background-image:radial-gradient(60vw 40vh at 100% 0,var(--b1),transparent 70%),radial-gradient(50vw 40vh at 0 30%,var(--b2),transparent 70%),radial-gradient(60vw 40vh at 100% 100%,var(--b3),transparent 70%);background-attachment:fixed;color:var(--ink);font:16px/1.5 Heebo,system-ui,sans-serif;overflow-x:clip}
+html{background-color:var(--bg);background-image:radial-gradient(60vw 40vh at 100% 0,var(--b1),transparent 70%),radial-gradient(50vw 40vh at 0 30%,var(--b2),transparent 70%),radial-gradient(60vw 40vh at 100% 100%,var(--b3),transparent 70%);background-attachment:fixed;min-height:100%}
+body{margin:0;background:transparent;color:var(--ink);font:16px/1.5 Heebo,system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--pri);outline-offset:2px}
@@ -74,7 +74,7 @@ h2{font-size:19px;margin:22px 0 10px;font-weight:700}
 .nav button{min-width:72px;padding:6px 10px;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12.5px;color:var(--mute);font-weight:500}
 .nav button.on{background:var(--grad);color:var(--priInk)}
 /* login */
-.login{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(70vw 50vh at 100% 0,#e4dcff,transparent 70%),radial-gradient(70vw 50vh at 0 45%,#d6eefa,transparent 70%),radial-gradient(70vw 45vh at 90% 100%,#d9f3e6,transparent 70%),radial-gradient(50vw 40vh at 0 100%,#fde0ea,transparent 70%),#f7f4fd}
+.login{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:transparent}
 .login .card{background:#ffffffcc;backdrop-filter:blur(14px);border-color:#ffffff;box-shadow:0 20px 60px #8f7ee622}
 .login .logo{width:72px;height:72px;border-radius:24px;background:linear-gradient(135deg,#d8cffd,#c9e6f8 50%,#cdeedf);color:#4b3f99}
 .dots{display:flex;gap:6px;margin:0 0 18px}.dots i{width:28px;height:6px;border-radius:9px}
@@ -333,7 +333,7 @@ function lineChart(el,pts,unit){
  const ro=new ResizeObserver(draw);ro.observe(el);draw()}
 
 /* ---------- login ---------- */
-function renderLogin(msg){document.documentElement.classList.add('onlogin');{const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content='#ece6fd'}
+function renderLogin(msg){document.documentElement.classList.add('onlogin');
  $('#root').innerHTML=`<div class="login"><div class="card"><div class="logo" style="font-size:96px;width:auto;height:auto;background:none;border-radius:0;margin:0 0 6px;display:block;line-height:0"><img src="logo.png" alt="" style="width:1.15em;height:1.15em;display:block"></div><h1 class="brand">Smart Workout</h1><div class="dots"><i style="background:#cdc2fb"></i><i style="background:#bfe3f6"></i><i style="background:#c3ebd7"></i><i style="background:#f8cbd9"></i></div><p class="mute" style="margin:0 0 20px">נכנסים עם מספר טלפון, וכל האימונים, המשקלים וההתקדמות נשמרים תחת המספר שלך.</p>
  <form id="lf" class="stack"><label class="sm" for="ph">מספר טלפון</label><input class="f" id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="050-1234567" dir="ltr" style="text-align:right">
  <div id="nmw" class="hidden stack"><label class="sm" for="nm">איך לקרוא לך?</label><input class="f" id="nm" autocomplete="given-name" placeholder="שם פרטי"></div>
@@ -799,7 +799,8 @@ function applyLook(L){L=L||getLook();const r=document.documentElement;
  set('--b1',`light-dark(${mix(A,13,'white')},${mix(A,14,'#16131d')})`);set('--b2',`light-dark(${mix(B,11,'white')},${mix(B,12,'#16131d')})`);set('--b3',`light-dark(${mix(Cc,10,'white')},${mix(Cc,10,'#16131d')})`);
  const tint=(k,x)=>{set('--'+k,`light-dark(${mix(x,16,'white')},${mix(x,24,'#16131d')})`);set('--'+k+'Ink',`light-dark(${mix(x,62,'black')},${mix(x,55,'white')})`)};
  const cust=!PALS[L.pal];illusColors(A,cust?rotH(A,40):B,cust?rotH(A,-40):Cc,cust?rotH(A,150):D);tint('sky',cust?A:B);tint('mint',cust?A:Cc);tint('blush',cust?A:D);
- const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=dark?'#16131d':'#f6f4fb';
+ set('--bg',`light-dark(${mix(A,5,'#f8f7fb')},${mix(A,7,'#16131d')})`);
+ const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=dark?mixH(A,'#16131d',.93):mixH(A,'#f8f7fb',.9);
  if(L.mode==='auto'&&!mq){mq=matchMedia('(prefers-color-scheme: dark)');mq.addEventListener('change',()=>applyLook())}}
 function saveLook(L){if(S.profile){S.profile.look=L;saveProfile()}try{localStorage.setItem('gym/look',JSON.stringify(L))}catch(e){}applyLook(L)}
 function lookHTML(){const L=getLook();
