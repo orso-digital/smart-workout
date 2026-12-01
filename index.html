@@ -684,8 +684,9 @@ async function parseGeminiKey(txt,imgs,key,onStep){const list=(await gemModels(k
     const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(mk(think))});clearTimeout(to);
     const j=await r.json().catch(()=>({}));const msg=((j.error&&j.error.message)||'');
     if(!r.ok){if(r.status===400&&think&&/think/i.test(msg)){think=false;continue}errs.push(m+': '+r.status+' '+msg.slice(0,140));if(r.status===404){try{localStorage.removeItem('gym/gm')}catch(e){}}if(r.status===400&&/API key|api_key|permission/i.test(msg))throw new Error(errs.join(' || '));break}
+    if(!((j.candidates||[])[0]?.content)){errs.push(m+': empty '+((j.candidates||[])[0]?.finishReason||j.promptFeedback?.blockReason||''));break}
     const t=((j.candidates||[])[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('').trim().replace(/^```(json)?|```$/g,'');return aiDays(JSON.parse(t))}
-   catch(e){if(/API key/.test(e.message))throw e;errs.push(m+': '+String(e.name==='AbortError'?'timeout':e.message||e).slice(0,140));if(/Failed to fetch|Load failed|NetworkError/i.test(String(e.message)))throw new Error(errs.join(' || '));break}}}
+   catch(e){if(/API key/.test(e.message))throw e;errs.push(m+': '+String(e.name==='AbortError'?'timeout':e.message||e).slice(0,140));if(!navigator.onLine)throw new Error('אין חיבור לאינטרנט');break}}}
   if(round===0)await new Promise(r=>setTimeout(r,2500))}
  throw new Error(errs.join(' || '))}
 async function parseGemini(txt,imgs,onStep){if(S.profile&&S.profile.gemKey)return parseGeminiKey(txt,imgs,S.profile.gemKey,onStep);const m=await import('./vendor/fbai.mjs');let app=m.getApps().find(a=>a.name==='ai');
