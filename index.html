@@ -341,7 +341,7 @@ function renderLogin(msg){document.documentElement.classList.add('onlogin');
  <button class="btn g w hidden" id="fid" style="margin-top:10px">${ic('faceid')}כניסה עם Face ID</button>
  <p class="xs mute" style="margin:16px 0 0" id="lnote"></p></div></div>`;
  backendReady.then(()=>{$('#lnote')&&($('#lnote').textContent=BE.kind==='cloud'?'הנתונים מסונכרנים בענן – אפשר להתחבר מכל מכשיר.':'הנתונים נשמרים במכשיר הזה.')});
- pkAvailable().then(ok=>{const b=$('#fid');if(ok&&b){b.classList.remove('hidden');b.onclick=async()=>{b.disabled=true;const ph=await pkLogin();b.disabled=false;if(!ph){$('#le').textContent='הזיהוי לא הצליח. אפשר להיכנס עם מספר הטלפון.';return}
+ pkAvailable().then(ok=>{const b=$('#fid');let has=false;try{for(let i=0;i<localStorage.length;i++)if(localStorage.key(i).startsWith('gym/pk/'))has=true}catch(e){}if(ok&&b&&has){b.classList.remove('hidden');b.onclick=async()=>{b.disabled=true;const ph=await pkLogin();b.disabled=false;if(!ph){$('#le').textContent='הזיהוי לא הצליח. אפשר להיכנס עם מספר הטלפון.';return}
    await backendReady;let prof=null;try{prof=await BE.get('athletes/'+ph)}catch(e){}if(!prof)prof=await local.get('athletes/'+ph);if(!prof){$('#le').textContent='לא נמצאו נתונים למספר הזה';return}
    try{localStorage.setItem('gym/last',ph)}catch(e){}await enter(ph,prof)}}});
  let needName=false;
