@@ -38,11 +38,11 @@
 h1,h2,h3,.top h1,.kv b,.wkhead b,.rest b,.login h1,.tabs button,.btn.p,.mlg b,.exr .nm,.wex .hd .nm{font-family:Plex,Heebo,system-ui,sans-serif}
 h1,.top h1,.login h1{font-weight:700;letter-spacing:-.3px}h2,h3{font-weight:600}.kv b,.wkhead b,.rest b{font-weight:600}.exr .nm,.wex .hd .nm{font-weight:500}
 @font-face{font-family:Michroma;font-display:swap;src:url(fonts/michroma-latin-400-normal.woff2) format('woff2')}
-.brand{font-family:Michroma,Heebo,sans-serif;font-weight:400;letter-spacing:.5px;direction:ltr;display:inline-flex;align-items:center;gap:8px;background:linear-gradient(90deg,#8b78e6 0%,#5fb0de 38%,#4fbf94 68%,#ee8fb0 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand{font-family:Michroma,Heebo,sans-serif;font-weight:400;letter-spacing:.5px;direction:ltr;display:inline-flex;align-items:center;gap:8px;background:linear-gradient(90deg,var(--w1,#8b78e6) 0%,var(--w2,#5fb0de) 38%,var(--w3,#4fbf94) 68%,var(--w4,#ee8fb0) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .brand svg{flex:none}
 .login h1.brand{font-family:Michroma,Heebo,sans-serif;font-weight:400;font-size:clamp(20px,6.4vw,28px);line-height:1.15;margin:0 0 8px}
 .brandbar{padding:calc(8px + env(safe-area-inset-top)) 18px 0;font-size:14px;font-weight:700}
-.lgm{display:block;flex:none;background:conic-gradient(from 200deg,var(--w2,#5fb0de),var(--w1,#8b78e6),var(--w4,#ee8fb0),var(--w3,#4fbf94),var(--w2,#5fb0de));-webkit-mask:url(logo.png) center/contain no-repeat;mask:url(logo.png) center/contain no-repeat}
+.lgm{display:block;flex:none;background:conic-gradient(from 200deg,color-mix(in srgb,var(--w3) 60%,#9a94b0),color-mix(in srgb,var(--w1) 70%,#9a94b0),color-mix(in srgb,var(--w2) 65%,#9a94b0),color-mix(in srgb,var(--w4) 55%,#9a94b0),color-mix(in srgb,var(--w3) 60%,#9a94b0));-webkit-mask:url(logo.png) center/contain no-repeat;mask:url(logo.png) center/contain no-repeat}
 .bmark{direction:ltr;display:flex;align-items:center;gap:9px;justify-content:flex-end}.bmark img{width:40px;height:40px;display:block;image-rendering:auto}.bmark svg{display:block;width:auto;overflow:visible}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{min-height:100%}
@@ -349,7 +349,7 @@ function lineChart(el,pts,unit){
 
 /* ---------- login ---------- */
 function renderLogin(msg){document.documentElement.classList.add('onlogin');
- $('#root').innerHTML=`<div class="login"><div class="card"><div class="logo" style="font-size:96px;width:auto;height:auto;background:none;border-radius:0;margin:0 0 6px;display:block;line-height:0"><i class="lgm" style="width:1.15em;height:1.15em"></i></div><h1 class="brand">Smart Workout</h1><div class="dots"><i style="background:#cdc2fb"></i><i style="background:#bfe3f6"></i><i style="background:#c3ebd7"></i><i style="background:#f8cbd9"></i></div><p class="mute" style="margin:0 0 20px">נכנסים עם מספר טלפון, וכל האימונים, המשקלים וההתקדמות נשמרים תחת המספר שלך.</p>
+ $('#root').innerHTML=`<div class="login"><div class="card"><div class="logo" style="font-size:96px;width:auto;height:auto;background:none;border-radius:0;margin:0 0 6px;display:block;line-height:0"><i class="lgm" style="width:1.15em;height:1.15em"></i></div><h1 class="brand">Smart Workout</h1><div class="dots"><i style="background:color-mix(in srgb,var(--w1,#cdc2fb) 35%,white)"></i><i style="background:color-mix(in srgb,var(--w2,#bfe3f6) 35%,white)"></i><i style="background:color-mix(in srgb,var(--w3,#c3ebd7) 35%,white)"></i><i style="background:color-mix(in srgb,var(--w4,#f8cbd9) 35%,white)"></i></div><p class="mute" style="margin:0 0 20px">נכנסים עם מספר טלפון, וכל האימונים, המשקלים וההתקדמות נשמרים תחת המספר שלך.</p>
  <form id="lf" class="stack"><label class="sm" for="ph">מספר טלפון</label><input class="f" id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="050-1234567" dir="ltr" style="text-align:right">
  <div id="nmw" class="hidden stack"><label class="sm" for="nm">איך לקרוא לך?</label><input class="f" id="nm" autocomplete="given-name" placeholder="שם פרטי"></div>
  <div class="err" id="le">${esc(msg||'')}</div><button class="btn p w" id="lb">המשך</button></form>
@@ -832,8 +832,8 @@ function illusColors(A,B,Cc,D){const P=mixH(A,'#1b1040',.22),Sx=D;
 
 /* ---------- appearance ---------- */
 const PALS={lilac:['לילך','#8f7ee6','#5fb0de','#4fbf94','#ee8fb0'],sky:['תכלת','#5fb0de','#4fbf94','#8f7ee6','#ee8fb0'],mint:['מנטה','#4fbf94','#5fb0de','#8f7ee6','#f2a37a'],pink:['ורוד','#ee8fb0','#8f7ee6','#5fb0de','#f2a37a'],peach:['אפרסק','#f2a37a','#ee8fb0','#8f7ee6','#e9c46a'],mono:['אפור','#8a8fa3','#a3a8b8','#b9bccb','#9ea2b3'],sunset:['שקיעה','#f0765a','#f4a259','#e45f8e','#8c5ad8'],neon:['אנרגיה','#7b5cff','#ff4fa3','#22c7e8','#9bd63a'],earth:['אדמה','#c4724f','#8fa67e','#d6ae7b','#6f7d4f'],luxe:['זהב','#b8913f','#cf8a78','#9c8f80','#5a5566'],berry:['פירות יער','#b23a72','#7048b0','#ef7fa0','#f2a25f'],mocha:['קרמל','#a3674a','#d9a066','#7d8f69','#c9727a']};
-const defLook={mode:'light',pal:'lilac',ombre:true};
-function getLook(){let l=null;if(S.profile&&S.profile.look)l=S.profile.look;else{try{l=JSON.parse(localStorage.getItem('gym/look'))}catch(e){}}return Object.assign({},defLook,l||{})}
+const defLook={mode:'light',pal:'neon',ombre:true};
+function getLook(){let l=null;if(S.profile&&S.profile.look)l=S.profile.look;else{try{l=JSON.parse(localStorage.getItem('gym/look'))}catch(e){}}l=Object.assign({},defLook,l||{});if(l.pal==='lilac')l.pal='neon';return l}
 let mq=null;
 function applyLook(L){L=L||getLook();const r=document.documentElement;
  const dark=L.mode==='dark'||(L.mode==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);r.classList.toggle('dk',dark);r.classList.toggle('flat',!L.ombre);
