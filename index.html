@@ -481,7 +481,7 @@ function vWorkout(){clearInterval(tick);const A=S.active;
   $('#view').innerHTML=`<div class="top"><h1>שלום ${esc(S.profile.name)}</h1></div><div class="pad">
   ${schedCard()}
   <button class="btn ${S.profile.schedule&&todayPlan()?'g':'p'} w" id="nw" style="height:54px;font-size:17px;margin-top:12px">${ic('plus')}התחלת אימון</button>
-  <button class="btn s w" id="imp" style="margin-top:10px">${ic('import')}ייבוא תוכנית מטקסט או מתמונה</button>
+  <button class="btn s w" id="imp" style="margin-top:10px">${ic('import')}ייבוא תוכנית – טקסט, קובץ או תמונה</button>
   <h2>התוכניות שלי</h2>${R.length?`<div class="card list">${R.map((r,k)=>`<div class="row"><div class="grow"><b>${esc(r.name)}</b><div class="xs mute">${r.ex.map(e=>esc(BYID[e.i]?.h||'')+(e.r?` ${e.n||3}×${e.r}`:'')).join(' · ')}</div></div><button class="btn s" data-r="${k}">התחלה</button><button class="iconbtn" data-rd="${k}" aria-label="מחיקת שגרה">${ic('trash')}</button></div>`).join('')}</div>`:`<div class="card empty sm">ייבאו את תוכנית האימונים שלכם, או שמרו אימון כשגרה בסיומו.</div>`}
   <h2>אימונים אחרונים</h2>${last.length?`<div class="card list">${last.map(w=>`<button class="row" data-wv="${esc(w.id)}"><div class="grow"><b>${esc(w.title)}</b><div class="xs mute">${fmtDL(w.start)} · ${w.ex.length} תרגילים · ${num(vol(w))} ק״ג נפח</div></div>${ic('back','mute')}</button>`).join('')}</div>`:`<div class="card empty sm">עוד לא נשמרו אימונים. לחצו על "התחלת אימון" כדי להתחיל.</div>`}</div>`;
   $('#nw').onclick=()=>{unlockAudio();newWorkout()};
@@ -543,25 +543,59 @@ function confirmBox(t,txt,okL,fn,single){const m=document.createElement('div');m
 
 /* ---------- import a training plan ---------- */
 const SYN=[[/בנץ['׳]?\s*פרס|בנץ['׳]?/g,'לחיצת חזה'],[/לג\s*פרס|לגפרס/g,'לחיצת רגליים'],[/לג\s*אקסטנשן|פשיטת\s*רגליים/g,'פשיטת ברכיים במכונה'],[/לג\s*קרל|כפיפת\s*רגליים/g,'כפיפת ברכיים'],[/בייספס|ביספס/g,'כפיפת מרפקים'],[/טרייספס|טריספס/g,'יד אחורית'],[/פוש\s*דאון|פושדאון/g,'פשיטת מרפקים בכבל'],[/דאמבלס?|דמבלס?|משקולות\s*יד/g,'משקולות'],[/שכיבות\s*שמיכה/g,'שכיבות סמיכה'],[/היפ\s*טראסט|היפ\s*תראסט/g,"היפ ת'ראסט"],[/לאנג['׳]?ים|לאנג['׳]?|לאנג׳/g,'מכרע'],[/פק\s*דק|פקדק|פרפר\s*מכונה/g,'פרפר במכונה'],[/לט\s*פולדאון|פולדאון/g,'פולי עליון'],[/חתירה\s*בישיבה|חתירה\s*בכבל/g,'חתירה בכבל בישיבה'],[/כתפיים\s*צד|הרחקה\s*צידית/g,'הרחקת כתפיים'],[/רומני/g,'דדליפט רומני'],[/סמית['׳]?/g,"סמית'"],[/בטן\s*עליונה|קראנץ['׳]?/g,'כפיפות בטן'],[/מקרבים/g,'קירוב ירכיים'],[/מרחיקים/g,'הרחקת ירכיים']];
-const normTok=t=>t.toLowerCase().replace(/[״"'׳`.,:;()\[\]\-–_/\\|+*#!?]/g,' ').replace(/ך/g,'כ').replace(/ם/g,'מ').replace(/ן/g,'נ').replace(/ף/g,'פ').replace(/ץ/g,'צ').split(/\s+/).filter(w=>w&&!/^\d+$/.test(w)&&!['של','עם','על','את','x','kg','קג','סטים','סט','חזרות','חזרה'].includes(w));
+const normTok=t=>t.toLowerCase().replace(/[״"'׳`.,:;()\[\]\-–_/\\|+*#!?]/g,' ').replace(/ך/g,'כ').replace(/ם/g,'מ').replace(/ן/g,'נ').replace(/ף/g,'פ').replace(/ץ/g,'צ').split(/\s+/).filter(w=>w&&!/^\d+$/.test(w)&&!['של','עם','על','את','x','kg','קג','סטים','סט','חזרות','חזרה','חיובי','אחיזה','בינונית'].includes(w));
 let TOK=null;
-function bestMatches(text,k=1){if(!TOK)TOK=EX.map(x=>({x,h:normTok(x.h),n:normTok(x.n)}));
+function bestMatches(text,k=1){if(!TOK)TOK=EX.map(x=>({x,h:normTok(x.h.replace(/\([^)]*\)/g,' ')),hf:normTok(x.h),al:(x.h.match(/\(([^)]*)\)/)||[])[1]?normTok(x.h.match(/\(([^)]*)\)/)[1]):[],n:normTok(x.n)}));
  let q=text;for(const [r,v] of SYN){const m=text.match(r);if(m)q+=' '+v}const qt=normTok(q);if(!qt.length)return[];
  const st=w=>w.length>3&&'בהול'.includes(w[0])?w.slice(1):w;const eq1=(a,b)=>a===b||(a.length>=3&&b.length>=3&&(a.startsWith(b)||b.startsWith(a)));const eq=(a,b)=>eq1(a,b)||eq1(st(a),st(b));
  const sc=toks=>{if(!toks.length)return 0;let c=0;for(const a of qt)if(toks.some(b=>eq(a,b)))c++;let c2=0;for(const b of toks)if(qt.some(a=>eq(a,b)))c2++;return (c+c2)/(qt.length+toks.length)};
  const POPI=n=>{const i=POP.indexOf(n);return i<0?0:.08-(i*.001)};
- return TOK.map(t=>({x:t.x,s:Math.max(sc(t.h),sc(t.n))+POPI(t.x.n)})).filter(r=>r.s>.34).sort((a,b)=>b.s-a.s).slice(0,k)}
+ const EQW=['במכונה','מכונה','בסמית','סמית','בכבל','כבל','בגומייה','גומייה','במזחלת','בכדור','בקטלבל'];const pen=toks=>toks.filter(b=>EQW.includes(b)&&!qt.some(a=>eq(a,b))).length*.1;
+ return TOK.map(t=>({x:t.x,s:Math.max(sc(t.h)-pen(t.h),sc(t.hf)-pen(t.hf),t.al.length?sc(t.al):0,sc(t.n))+POPI(t.x.n)+(t.h.join(' ')===qt.join(' ')?.5:0)})).filter(r=>r.s>.34).sort((a,b)=>b.s-a.s).slice(0,k)}
 function parseLocal(txt){const days=[];let cur=null;
- for(let line of txt.split(/\n+/)){line=line.replace(/^[\s•\-*–·\d]+[.)]\s*/,'').replace(/^[\s•\-*–·]+/,'').trim();if(!line)continue;
+ for(let line of txt.split(/\n+/)){line=line.replace(/^\s*\|+|\|+\s*$/g,'').replace(/^[\s•\-*–·\d]+[.)]\s*/,'').replace(/^[\s•\-*–·]+/,'').trim();if(!line)continue;
   const sr=line.match(/(\d+)\s*[x×X\*]\s*(\d+)(?:\s*[-–]\s*(\d+))?/)||line.match(/(\d+)\s*סטים?\D{0,12}?(\d+)(?:\s*[-–]\s*(\d+))?\s*חזרות/);
+  if(/\|/.test(line)&&/^(\s*(תרגיל|שם התרגיל|exercise|סטים|סט|sets|חזרות|reps|משקל|weight|ק"?ג|kg|מנוחה|rest|הערות|notes|#|מס'?)\s*\|?)+$/i.test(line))continue;
+  let tsr=null,tw=null;if(!sr&&/\|/.test(line)){const cells=line.split('|').map(c=>c.trim());const nm=cells.findIndex(c=>/[A-Za-z֐-׿]{2}/.test(c)&&!/^(דקות|שניות|sec|min)/.test(c));
+   const nums=cells.slice(nm+1).map(c=>c.match(/^(\d+(?:[.,]\d+)?)(?:\s*[-–]\s*\d+)?\s*(ק["״']?ג|kg|קילו)?$/i)).filter(Boolean);
+   if(nm>=0&&nums.length>=2){tsr=[null,nums[0][1],nums[1][1]];if(nums[2])tw=nums[2][1].replace(',','.');line=cells[nm]+' '+tsr[1]+'x'+tsr[2]+(tw?' '+tw+' ק"ג':'')+(cells.slice(nm+1).filter(c=>!/^\d/.test(c)).length?' ('+cells.slice(nm+1).filter(c=>!/^\d/.test(c)).join(', ')+')':'')}}
+  if(tsr){const name=line.replace(/\([^)]*\)/g,' ').replace(/(\d+)\s*x\s*(\d+)/,' ').replace(/\d+(?:[.,]\d+)?\s*ק"ג/,' ').replace(/\s+/g,' ').trim();if(!cur){cur={name:'תוכנית אימון',ex:[]};days.push(cur)}cur.ex.push({text:line,name,sets:+tsr[1],reps:+tsr[2],weight:tw?+tw:null});continue}
   const wm=line.match(/(\d+(?:[.,]\d+)?)\s*(?:ק["״']?ג|kg|קילו)/i);
-  const isHead=!sr&&!wm&&(/^(יום|אימון|day|workout)(?=[\s:\-–]|$)/i.test(line)||/^[A-Eא-ה]['׳]?\s*[:\-–]?$/.test(line)||/[:]$/.test(line)||line.split(/\s+/).length<=3&&!bestMatches(line).length);
+  const isHead=!sr&&!wm&&!/\|/.test(line)&&(/(^|\s)(אימון|תוכנית|יום|day|workout|full\s*body|upper|lower|push\s*day|pull\s*day|leg\s*day)(\s|$|[:\-–])/i.test(line)&&!bestMatches(line.replace(/(אימון|תוכנית|יום|day|workout|full\s*body)/gi,' ')).some(m=>m.s>.75)||/(^|\s)[A-Eא-ה]['׳]?\s*[:\-–]?$/.test(line)&&line.length<40||/^(יום|אימון|day|workout)(?=[\s:\-–]|$)/i.test(line)||/^[A-Eא-ה]['׳]?\s*[:\-–]?$/.test(line)||/[:]$/.test(line)||line.split(/\s+/).length<=3&&!bestMatches(line).length);
   if(isHead){cur={name:line.replace(/[:\-–]\s*$/,'').trim(),ex:[]};days.push(cur);continue}
   if(!sr&&!wm&&(/^[^:]{1,24}:/.test(line)||/(דקות|דק׳|דק'|שניות|minutes|seconds)/i.test(line)))continue;
   if(!cur){cur={name:'תוכנית אימון',ex:[]};days.push(cur)}
   const name=line.replace(/\([^)]*\)/g,' ').replace(/(\d+)\s*[x×X\*]\s*(\d+)(\s*[-–]\s*\d+)?/g,' ').replace(/\d+(?:[.,]\d+)?\s*(ק["״']?ג|kg|קילו)/gi,' ').replace(/\d+\s*סטים?|\d+\s*חזרות|סטים|חזרות/g,' ').replace(/\s+/g,' ').trim();
   cur.ex.push({text:line,name,sets:sr?+sr[1]:3,reps:sr?+sr[2]:10,weight:wm?+wm[1].replace(',','.'):null})}
  return days.filter(d=>d.ex.length)}
+
+/* ---------- read plan files (PDF / Word / Excel / text) on device ---------- */
+const isHeb=t=>/[֐-׿]/.test(t);
+async function pdfText(buf){if(!window.pdfjsLib)await loadScript('vendor/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='vendor/pdf.worker.min.js';
+ const doc=await pdfjsLib.getDocument({data:buf}).promise;const out=[];let chars=0;
+ for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();const rows=[];
+  for(const it of tc.items){if(!it.str||!it.str.trim())continue;const y=it.transform[5],x=it.transform[4],h=Math.abs(it.transform[3])||10;
+   let r=rows.find(r=>Math.abs(r.y-y)<h*.5);if(!r){r={y,its:[]};rows.push(r)}r.its.push({x,w:it.width||0,s:it.str})}
+  rows.sort((a,b)=>b.y-a.y);
+  for(const r of rows){const heb=r.its.some(i=>isHeb(i.s));r.its.sort((a,b)=>heb?b.x-a.x:a.x-b.x);
+   let line='';let prev=null;for(const i of r.its){if(prev){const gap=heb?prev.x-(i.x+i.w):i.x-(prev.x+prev.w);line+=gap>12?' | ':' '}line+=i.s;prev=i}
+   line=line.replace(/\s+/g,' ').trim();chars+=line.length;out.push(line)}
+  out.push('')}
+ return{text:out.join('\n').trim(),chars}}
+async function fileToText(f){const n=(f.name||'').toLowerCase(),t=f.type||'';
+ if(/\.pdf$/.test(n)||t==='application/pdf'){const r=await pdfText(await f.arrayBuffer());return r.chars>20?r.text:null}
+ if(/\.docx$/.test(n)||t.includes('wordprocessingml')){if(!window.mammoth)await loadScript('vendor/mammoth.browser.min.js');
+  const h=(await mammoth.convertToHtml({arrayBuffer:await f.arrayBuffer()})).value;const d=document.createElement('div');d.innerHTML=h;
+  const lines=[];d.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li,tr').forEach(el=>{if(el.tagName==='P'&&el.closest('td,th'))return;if(el.tagName==='TR'){lines.push([...el.children].map(c=>c.textContent.trim()).filter(Boolean).join(' | '))}else if(!el.closest('tr'))lines.push(el.textContent.trim())});
+  return lines.filter(Boolean).join('\n')}
+ if(/\.(xlsx|xls|xlsm|ods|csv)$/.test(n)||t.includes('spreadsheet')||t.includes('excel')||t==='text/csv'){if(!window.XLSX)await loadScript('vendor/xlsx.full.min.js');
+  const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const lines=[];
+  for(const sn of wb.SheetNames){const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,blankrows:false,raw:false});
+   if(wb.SheetNames.length>1&&!/^(sheet|גיליון)\s*\d*$/i.test(sn.trim()))lines.push(sn.trim()+':');
+   for(const r of rows){const c=r.map(v=>String(v??'').trim()).filter(Boolean);if(c.length)lines.push(c.join(' | '))}lines.push('')}
+  return lines.join('\n').trim()}
+ if(/\.(txt|md|text)$/.test(n)||t.startsWith('text/'))return await f.text();
+ return null}
 async function parseAI(txt,blob){const list=EX.map(x=>x.n).join('\n');
  const prompt=`You read a gym training program (Hebrew or English, typed text or a photo of a page/whiteboard/screenshot). Extract every training day and every exercise.
 Return ONLY JSON: {"days":[{"name":"day title in Hebrew as written, e.g. אימון A – חזה","exercises":[{"text":"the line as written","en":"closest exercise name copied EXACTLY from the list below","sets":3,"reps":10,"weight":null}]}]}
@@ -579,14 +613,20 @@ function openImport(){const sh=document.createElement('div');sh.className='sheet
   sh.innerHTML=`<div class="wrap"><div class="top" style="background:var(--bg)"><button class="iconbtn" id="xb" aria-label="סגירה">${ic('x')}</button><h1 style="font-size:20px">ייבוא תוכנית אימונים</h1></div><div class="pad stack">
   <p class="mute" style="margin:0">הדביקו את התוכנית או צלמו אותה. המערכת תזהה את הימים, התרגילים, הסטים, החזרות והמשקלים, ותציג לכם לאישור לפני שמירה.</p>
   <textarea class="f" id="itx" rows="9" style="height:auto;padding:12px 14px;line-height:1.6;resize:vertical" placeholder="לדוגמה:&#10;אימון A – חזה וגב&#10;לחיצת חזה במוט 4x8 60 ק״ג&#10;פולי עליון 3x12&#10;חתירה בכבל בישיבה 3x10&#10;&#10;אימון B – רגליים&#10;סקוואט 4x6 80 ק״ג&#10;לחיצת רגליים 3x12"></textarea>
-  <label class="btn g w" for="ifile" id="ilab">${ic('camera')}צילום או העלאת תמונה של התוכנית</label><input type="file" id="ifile" accept="image/*" class="hidden">
+  <label class="btn g w" for="ifile" id="ilab">${ic('import')}העלאת קובץ או תמונה</label><input type="file" id="ifile" accept="image/*,.pdf,.docx,.xlsx,.xls,.xlsm,.ods,.csv,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,text/plain" class="hidden"><div class="xs mute" style="margin-top:-4px">PDF · Word · Excel · CSV · תמונה</div>
   <div id="iprev"></div>
-  <div class="xs mute" id="inote">${img?'':'קריאת תוכנית מתמונה זמינה כשמחוברים לחשבון Claude. אפשר תמיד להדביק טקסט.'}</div>
+  <div class="xs mute" id="inote"></div>
   <div class="err" id="ierr"></div>
   <button class="btn p w" id="igo">${ic('sparkle')}זיהוי התוכנית</button></div></div>`;
   sh.querySelector('#xb').onclick=close;
-  if(!img){sh.querySelector('#ilab').classList.add('hidden')}
-  sh.querySelector('#ifile').onchange=e=>{const f=e.target.files[0];if(!f)return;blob=f;const u=URL.createObjectURL(f);sh.querySelector('#iprev').innerHTML=`<div class="card" style="padding:8px;display:flex;align-items:center;gap:10px"><img src="${u}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px"><span class="sm grow" style="flex:1">התמונה מוכנה לזיהוי</span><button class="iconbtn" id="irm" aria-label="הסרת תמונה">${ic('x')}</button></div>`;sh.querySelector('#irm').onclick=()=>{blob=null;sh.querySelector('#iprev').innerHTML='';sh.querySelector('#ifile').value=''}};
+  sh.querySelector('#ifile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const er=sh.querySelector('#ierr'),no=sh.querySelector('#inote');er.textContent='';
+   if(!(f.type||'').startsWith('image/')&&!/\.(heic|heif|jpe?g|png|webp)$/i.test(f.name)){no.textContent='קורא את הקובץ…';
+    try{const t=await fileToText(f);if(t&&t.trim()){const ta=sh.querySelector('#itx');ta.value=(ta.value.trim()?ta.value.trim()+'\n\n':'')+t.trim();no.innerHTML='✓ התוכן של <b>'+esc(f.name)+'</b> הועתק לתיבה למעלה – אפשר לבדוק ולתקן לפני הזיהוי.'}
+     else{no.textContent='';er.textContent=/\.pdf$/i.test(f.name)?'ה־PDF הזה סרוק (תמונה בלי טקסט). צלמו מסך של העמוד והעלו כתמונה.':'לא נמצא טקסט בקובץ.'}}
+    catch(x){no.textContent='';er.textContent='לא הצלחנו לקרוא את הקובץ: '+(x&&x.message||x)}
+    e.target.value='';return}
+   if(!img){er.textContent='קריאה מדויקת של תמונות עוד לא הופעלה באתר. בינתיים אפשר להעלות PDF, Word או Excel, או להדביק טקסט.';e.target.value='';return}
+   blob=f;const u=URL.createObjectURL(f);sh.querySelector('#iprev').innerHTML=`<div class="card" style="padding:8px;display:flex;align-items:center;gap:10px"><img src="${u}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px"><span class="sm grow" style="flex:1">התמונה מוכנה לזיהוי</span><button class="iconbtn" id="irm" aria-label="הסרת תמונה">${ic('x')}</button></div>`;sh.querySelector('#irm').onclick=()=>{blob=null;sh.querySelector('#iprev').innerHTML='';sh.querySelector('#ifile').value=''}};
   sh.querySelector('#igo').onclick=async()=>{const txt=sh.querySelector('#itx').value.trim();const er=sh.querySelector('#ierr');er.textContent='';
    if(!txt&&!blob){er.textContent='הדביקו טקסט או העלו תמונה';return}
    const b=sh.querySelector('#igo');b.disabled=true;b.textContent='מזהה את התוכנית…';
