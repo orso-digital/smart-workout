@@ -699,7 +699,7 @@ async function parseGeminiKey(txt,imgs,key,onStep){const all=await gemModels(key
    catch(e){if(/API key/.test(e.message))throw e;errs.push(m+': '+String(e.name==='AbortError'?'timeout':e.message||e).slice(0,140));if(!navigator.onLine)throw new Error('אין חיבור לאינטרנט');break}}}
   if(round<2)await new Promise(r=>setTimeout(r,round?6000:2500))}
  throw new Error(errs.join(' || '))}
-async function parseGemini(txt,imgs,onStep){const m=await import('./vendor/fbai.mjs');let app=m.getApps().find(a=>a.name==='ai');
+async function parseGemini(txt,imgs,onStep){if(S.profile&&S.profile.gemKey)return parseGeminiKey(txt,imgs,S.profile.gemKey,onStep);const m=await import('./vendor/fbai.mjs');let app=m.getApps().find(a=>a.name==='ai');
  if(!app){app=m.initializeApp(window.FIREBASE_CONFIG,'ai');if(window.APPCHECK_KEY){try{m.initializeAppCheck(app,{provider:new m.ReCaptchaEnterpriseProvider(window.APPCHECK_KEY),isTokenAutoRefreshEnabled:true})}catch(e){}}}
  const ai=m.getAI(app,{backend:new m.GoogleAIBackend()});const parts=[aiPrompt(txt),...(imgs||[]).map(u=>({inlineData:{mimeType:'image/jpeg',data:u.split(',')[1]}}))];let last;
  const errs=[];for(const name of ['gemini-3.6-flash','gemini-3.5-flash','gemini-3-flash','gemini-2.5-flash']){try{const md=m.getGenerativeModel(ai,{model:name,generationConfig:{responseMimeType:'application/json',temperature:0}});
@@ -1053,10 +1053,12 @@ function vProfile(){const p=S.profile;
  <div class="xs mute" style="margin:14px 0 6px">צליל סיום מנוחה (לחיצה משמיעה אותו)</div><div style="display:flex;flex-wrap:wrap;gap:8px">${Object.entries(SOUNDS).map(([k,l])=>`<button class="chip ${((p.opts&&p.opts.snd)||'beep')===k?'on':''}" data-snd="${k}">${l}</button>`).join('')}</div>
  <label class="xs mute" for="svol" style="display:block;margin:16px 0 4px">עוצמת הצלצול: <b id="svolv">${(p.opts&&p.opts.vol!=null)?p.opts.vol:80}%</b></label>
  <div style="display:flex;align-items:center;gap:10px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M4 10v4h4l5 4V6L8 10z"/></svg><input type="range" id="svol" min="10" max="100" step="10" value="${(p.opts&&p.opts.vol!=null)?p.opts.vol:80}" style="flex:1;accent-color:var(--pri);height:32px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></div></div>
+ <label class="sm" for="gk" style="display:block;margin-top:18px">מפתח Gemini – לקריאת תוכניות מתמונה</label><input class="f" id="gk" type="password" autocomplete="off" placeholder="הדביקו כאן את המפתח מ־Google AI Studio" value="${esc(p.gemKey||'')}" style="margin-top:6px;direction:ltr;text-align:left"><div class="xs mute" style="margin-top:4px">${p.gemKey?'✓ מפתח שמור – ייבוא מתמונה פעיל':'נשמר רק בחשבון שלכם. מפתח חינמי: aistudio.google.com/apikey'}</div>
  <button class="btn g w" id="lo" style="margin-top:18px">התנתקות</button>
  <button class="btn d w" id="wipe" style="margin-top:10px">${ic('trash')}מחיקת כל הנתונים</button>
  <p class="xs mute" style="margin-top:18px">הדגמות התרגילים: מאגר free-exercise-db (רישיון פתוח).</p></div>`;
  $('#pbody').onclick=()=>bodyModal();
+ {const gk=$('#gk');if(gk)gk.onchange=()=>{const v=gk.value.trim();if(v)S.profile.gemKey=v;else delete S.profile.gemKey;saveProfile();toast(v?'המפתח נשמר':'המפתח הוסר');renderView()}}
  
  bindLook();
  pkAvailable().then(ok=>{const w=document.getElementById('fidw');if(!w)return;let on=false;try{on=!!localStorage.getItem('gym/pk/'+S.phone)}catch(e){}
