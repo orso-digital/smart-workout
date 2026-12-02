@@ -680,26 +680,26 @@ function aiDays(out){return(out&&Array.isArray(out.days)?out.days:[]).map(d=>{co
 const dataURLtoBlob=u=>fetch(u).then(r=>r.blob());
 async function parseAI(txt,imgs){const opts={modelTier:'default'};if(imgs&&imgs.length)opts.images=await Promise.all(imgs.map(dataURLtoBlob));
  return aiDays(await sampleFn.json(aiPrompt(txt),opts))}
-async function gemModels(key){try{const c=JSON.parse(localStorage.getItem('gym/gm')||'null');if(c&&Date.now()-c.t<864e5&&c.l.length)return c.l}catch(e){}
- let l=[];try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}});const j=await r.json();
-  l=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/','')).filter(n=>/^gemini-[\d.]+-flash(-lite)?$/.test(n));
+async function gemModels(key){try{const c=JSON.parse(localStorage.getItem('gym/gm'+(key?'k':'p'))||'null');if(c&&Date.now()-c.t<864e5&&c.l.length)return c.l}catch(e){}
+ let l=[];try{let names;if(key){const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}});const j=await r.json();names=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''))}else{const j=await fetch(window.PUSH_URL+'/ai/models').then(r=>r.json());names=j.models||[]}
+  l=names.filter(n=>/^gemini-[\d.]+-flash(-lite)?$/.test(n));
   const v=n=>parseFloat(n.match(/gemini-([\d.]+)/)[1]);l.sort((a,b)=>(/lite/.test(a)-/lite/.test(b))||v(b)-v(a))}catch(e){}
  if(!l.length)l=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash','gemini-3.5-flash-lite'];
- try{localStorage.setItem('gym/gm',JSON.stringify({t:Date.now(),l}))}catch(e){}return l}
+ try{localStorage.setItem('gym/gm'+(key?'k':'p'),JSON.stringify({t:Date.now(),l}))}catch(e){}return l}
 async function parseGeminiKey(txt,imgs,key,onStep){const all=await gemModels(key);const full=all.filter(n=>!/lite/.test(n)).slice(0,3),lite=all.filter(n=>/lite/.test(n)).slice(0,2);const list=[];for(let i=0;i<3;i++){if(full[i])list.push(full[i]);if(lite[i])list.push(lite[i])}
  const mk=think=>({contents:[{role:'user',parts:[{text:aiPrompt(txt,1)},...(imgs||[]).map(u=>({inline_data:{mime_type:'image/jpeg',data:u.split(',')[1]}}))]}],generationConfig:{responseMimeType:'application/json',temperature:0,...(think?{thinkingConfig:{thinkingLevel:'low'}}:{})}});
  const errs=[];
  for(let round=0;round<3;round++){for(const m of list){let think=true;for(let a=0;a<2;a++){try{onStep&&onStep(m);
     const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),90000);
-    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(mk(think))});clearTimeout(to);
+    const r=key?await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(mk(think))}):await fetch(window.PUSH_URL+'/ai/generate',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({model:m,body:mk(think)})});clearTimeout(to);
     const j=await r.json().catch(()=>({}));const msg=((j.error&&j.error.message)||'');
-    if(!r.ok){if(r.status===400&&think&&/think/i.test(msg)){think=false;continue}errs.push(m+': '+r.status+' '+msg.slice(0,140));if(r.status===404){try{localStorage.removeItem('gym/gm')}catch(e){}}if(r.status===400&&/API key|api_key|permission/i.test(msg))throw new Error(errs.join(' || '));break}
+    if(!r.ok){if(r.status===400&&think&&/think/i.test(msg)){think=false;continue}errs.push(m+': '+r.status+' '+msg.slice(0,140));if(r.status===404){try{localStorage.removeItem('gym/gmk');localStorage.removeItem('gym/gmp')}catch(e){}}if(r.status===400&&/API key|api_key|permission/i.test(msg))throw new Error(errs.join(' || '));break}
     if(!((j.candidates||[])[0]?.content)){errs.push(m+': empty '+((j.candidates||[])[0]?.finishReason||j.promptFeedback?.blockReason||''));break}
     const t=((j.candidates||[])[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('').trim().replace(/^```(json)?|```$/g,'');return aiDays(JSON.parse(t))}
    catch(e){if(/API key/.test(e.message))throw e;errs.push(m+': '+String(e.name==='AbortError'?'timeout':e.message||e).slice(0,140));if(!navigator.onLine)throw new Error('אין חיבור לאינטרנט');break}}}
   if(round<2)await new Promise(r=>setTimeout(r,round?6000:2500))}
  throw new Error(errs.join(' || '))}
-async function parseGemini(txt,imgs,onStep){if(S.profile&&S.profile.gemKey)return parseGeminiKey(txt,imgs,S.profile.gemKey,onStep);const m=await import('./vendor/fbai.mjs');let app=m.getApps().find(a=>a.name==='ai');
+async function parseGemini(txt,imgs,onStep){if(S.profile&&S.profile.gemKey)return parseGeminiKey(txt,imgs,S.profile.gemKey,onStep);if(window.PUSH_URL)return parseGeminiKey(txt,imgs,null,onStep);const m=await import('./vendor/fbai.mjs');let app=m.getApps().find(a=>a.name==='ai');
  if(!app){app=m.initializeApp(window.FIREBASE_CONFIG,'ai');if(window.APPCHECK_KEY){try{m.initializeAppCheck(app,{provider:new m.ReCaptchaEnterpriseProvider(window.APPCHECK_KEY),isTokenAutoRefreshEnabled:true})}catch(e){}}}
  const ai=m.getAI(app,{backend:new m.GoogleAIBackend()});const parts=[aiPrompt(txt),...(imgs||[]).map(u=>({inlineData:{mimeType:'image/jpeg',data:u.split(',')[1]}}))];let last;
  const errs=[];for(const name of ['gemini-3.6-flash','gemini-3.5-flash','gemini-3-flash','gemini-2.5-flash']){try{const md=m.getGenerativeModel(ai,{model:name,generationConfig:{responseMimeType:'application/json',temperature:0}});
@@ -1053,7 +1053,6 @@ function vProfile(){const p=S.profile;
  <div class="xs mute" style="margin:14px 0 6px">צליל סיום מנוחה (לחיצה משמיעה אותו)</div><div style="display:flex;flex-wrap:wrap;gap:8px">${Object.entries(SOUNDS).map(([k,l])=>`<button class="chip ${((p.opts&&p.opts.snd)||'beep')===k?'on':''}" data-snd="${k}">${l}</button>`).join('')}</div>
  <label class="xs mute" for="svol" style="display:block;margin:16px 0 4px">עוצמת הצלצול: <b id="svolv">${(p.opts&&p.opts.vol!=null)?p.opts.vol:80}%</b></label>
  <div style="display:flex;align-items:center;gap:10px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M4 10v4h4l5 4V6L8 10z"/></svg><input type="range" id="svol" min="10" max="100" step="10" value="${(p.opts&&p.opts.vol!=null)?p.opts.vol:80}" style="flex:1;accent-color:var(--pri);height:32px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></div></div>
- <label class="sm" for="gk" style="display:block;margin-top:18px">מפתח Gemini – לקריאת תוכניות מתמונה</label><input class="f" id="gk" type="password" autocomplete="off" placeholder="הדביקו כאן את המפתח מ־Google AI Studio" value="${esc(p.gemKey||'')}" style="margin-top:6px;direction:ltr;text-align:left"><div class="xs mute" style="margin-top:4px">${p.gemKey?'✓ מפתח שמור – ייבוא מתמונה פעיל':'נשמר רק בחשבון שלכם. מפתח חינמי: aistudio.google.com/apikey'}</div>
  <button class="btn g w" id="lo" style="margin-top:18px">התנתקות</button>
  <button class="btn d w" id="wipe" style="margin-top:10px">${ic('trash')}מחיקת כל הנתונים</button>
  <p class="xs mute" style="margin-top:18px">הדגמות התרגילים: מאגר free-exercise-db (רישיון פתוח).</p></div>`;

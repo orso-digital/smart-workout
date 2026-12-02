@@ -94,10 +94,36 @@ export class Timer extends DurableObject {
   }
 }
 
+// ---- Gemini proxy: the API key stays on the server (secret GEMINI_KEY), the site never sees it ----
+const ORIGINS = /^https:\/\/orso-digital\.github\.io$|^http:\/\/localhost(:\d+)?$/;
+async function ai(req, env, path) {
+  const origin = req.headers.get("Origin") || "";
+  if (!ORIGINS.test(origin)) return json({ error: "origin" }, 403);
+  if (!env.GEMINI_KEY) return json({ error: { message: "GEMINI_KEY secret is not set on the server" } }, 500);
+  const G = "https://generativelanguage.googleapis.com/v1beta/models";
+  if (path === "/ai/models") {
+    const r = await fetch(G + "?pageSize=200", { headers: { "x-goog-api-key": env.GEMINI_KEY } });
+    const j = await r.json().catch(() => ({}));
+    const names = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent")).map((m) => m.name.replace("models/", ""));
+    return json({ models: names }, r.ok ? 200 : r.status);
+  }
+  if (path === "/ai/generate" && req.method === "POST") {
+    const len = +req.headers.get("Content-Length") || 0;
+    if (len > 15e6) return json({ error: { message: "too large" } }, 413);
+    let b; try { b = await req.json(); } catch (e) { return json({ error: { message: "bad json" } }, 400); }
+    const model = String(b.model || "");
+    if (!/^gemini-[\d.]+-flash(-lite)?$/.test(model)) return json({ error: { message: "bad model" } }, 400);
+    const r = await fetch(`${G}/${model}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_KEY }, body: JSON.stringify(b.body || {}) });
+    return new Response(await r.text(), { status: r.status, headers: { ...CORS, "Content-Type": "application/json" } });
+  }
+  return json({ error: "not found" }, 404);
+}
+
 export default {
   async fetch(req, env) {
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
     const path = new URL(req.url).pathname;
+    if (path.startsWith("/ai/")) return ai(req, env, path);
     if (path === "/vapid") {
       const k = await env.TIMER.get(env.TIMER.idFromName("__vapid")).fetch("https://x/keys").then((r) => r.json());
       return json({ key: k.pub });
