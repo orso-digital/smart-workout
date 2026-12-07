@@ -101,6 +101,7 @@ h2{font-size:19px;margin:22px 0 10px;font-weight:700}
 /* exercise list */
 .exl{display:grid;gap:10px}
 .exr{display:flex;align-items:center;gap:12px;padding:10px;text-align:start;width:100%}
+.addx{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--acc,var(--lav));color:var(--ink);cursor:pointer}.addx svg{width:20px;height:20px}.addx.big{width:42px;height:42px}
 .th{width:78px;height:56px;border-radius:12px;background:#f4f1fc;flex:none;border:1px solid var(--line);overflow:hidden}
 .exr .nm{font-weight:600;line-height:1.3}
 .exr .en{font-size:13px;color:var(--mute);direction:ltr;text-align:end}
@@ -404,6 +405,17 @@ function filtered(){const g=GROUPS.find(x=>x[0]===S.grp)[2];const toks=S.q.trim(
   if(S.type!=='all'){if(S.type==='str'){if(!(x.c==='strength'||x.c==='powerlifting'))return false}else if(x.c!==S.type)return false}
   if(S.eq!=='all'&&x.e!==S.eq)return false;
   if(toks.length){const hay=x._s;return toks.every(t=>hay.includes(t))}return true})}
+function addExMenu(id){const x=BYID[id];if(!x)return;const A=S.active,RT=S.profile.routines||[];
+ const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div class="card"><h3>הוספת “${esc(x.h)}”</h3><div class="stack" style="gap:8px;margin-top:6px">
+ ${A?`<button class="btn p w" data-am="act">${ic('plus')}הוספה לאימון הנוכחי</button>`:`<button class="btn p w" data-am="new">${ic('plus')}התחלת אימון עם התרגיל</button>`}
+ ${RT.length?`<div class="xs mute" style="margin-top:6px">או הוספה לתוכנית קבועה:</div>${RT.map((r,k)=>`<button class="btn g w" data-am="r${k}" ${r.ex.some(e=>e.i===id)?'disabled':''}>${esc(r.name)}${r.ex.some(e=>e.i===id)?' ✓':''}</button>`).join('')}`:''}
+ <button class="btn g w" data-am="x">ביטול</button></div></div>`;
+ $('#layer').appendChild(m);m.onclick=e=>{if(e.target===m)m.remove()};
+ m.querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>{const k=b.dataset.am;m.remove();if(k==='x')return;
+  if(k==='act'){if(A.ex.some(e=>e.i===id)){toast('התרגיל כבר באימון');return}addToActive([id]);toast('התרגיל נוסף לאימון ✓');return}
+  if(k==='new'){document.querySelectorAll('.sheet').forEach(s=>s.remove());document.body.style.overflow='';S.tab='workout';document.querySelectorAll('[data-tab]').forEach(t=>t.classList.toggle('on',t.dataset.tab==='workout'));newWorkout(null,[id]);scrollTo(0,0);toast('האימון התחיל');return}
+  const r=RT[+k.slice(1)];if(r){r.ex.push({i:id,n:3,r:10});saveProfile();toast('נוסף לתוכנית “'+r.name+'” ✓');if(S.tab==='workout'&&!S.active)renderView()}})}
 function libraryHTML(pick){return `<div class="search">${ic('search')}<input class="f" id="q" type="search" placeholder="חיפוש תרגיל, שריר או ציוד" value="${esc(S.q)}" autocomplete="off"></div>
  <div class="chips" id="gch">${GROUPS.map(([k,l])=>`<button class="chip ${S.grp===k?'on':''}" data-g="${k}">${l}</button>`).join('')}</div>
  <div class="chips" id="tch">${TYPES.map(([k,l])=>`<button class="chip t ${S.type===k?'on':''}" data-t="${k}">${l}</button>`).join('')}</div>
@@ -411,8 +423,9 @@ function libraryHTML(pick){return `<div class="search">${ic('search')}<input cla
  <div class="count" id="cnt"></div><div class="exl" id="exl"></div><button class="btn g more hidden" id="more">הצגת עוד</button>`}
 function bindLibrary(pick,sel){
  const paint=()=>{const L=filtered();$('#cnt').textContent=`${L.length.toLocaleString('he-IL')} תרגילים`;
-  $('#exl').innerHTML=L.length?L.slice(0,S.shown).map(x=>`<button class="card exr ${sel&&sel.has(x.i)?'sel':''}" data-ex="${x.i}"><div class="th" ${thumb(x)}></div><div class="grow"><div class="nm">${esc(x.h)}</div><div class="en">${esc(x.n)}</div><div>${musTags(x)} <span class="tag sky">${esc(EQ[x.e]||'')}</span></div></div>${pick?`<span class="pick">${sel.has(x.i)?ic('check'):''}</span>`:''}</button>`).join(''):`<div class="card empty">לא נמצאו תרגילים. נסו מילה אחרת או הסירו סינון.</div>`;
+  $('#exl').innerHTML=L.length?L.slice(0,S.shown).map(x=>`<button class="card exr ${sel&&sel.has(x.i)?'sel':''}" data-ex="${x.i}"><div class="th" ${thumb(x)}></div><div class="grow"><div class="nm">${esc(x.h)}</div><div class="en">${esc(x.n)}</div><div>${musTags(x)} <span class="tag sky">${esc(EQ[x.e]||'')}</span></div></div>${pick?`<span class="pick">${sel.has(x.i)?ic('check'):''}</span>`:`<span class="addx" role="button" tabindex="0" aria-label="הוספה לאימון" data-addx="${x.i}">${ic('plus')}</span>`}</button>`).join(''):`<div class="card empty">לא נמצאו תרגילים. נסו מילה אחרת או הסירו סינון.</div>`;
   $('#more').classList.toggle('hidden',L.length<=S.shown);
+  document.querySelectorAll('[data-addx]').forEach(b=>b.onclick=e=>{e.stopPropagation();addExMenu(+b.dataset.addx)});
   document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ex;if(pick){sel.has(id)?sel.delete(id):sel.add(id);b.classList.toggle('sel');b.querySelector('.pick').innerHTML=sel.has(id)?ic('check'):'';pick(sel)}else openEx(id)})};
  let qt;$('#q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value;S.shown=40;paint()},120)};
  document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{S.grp=b.dataset.g;S.shown=40;document.querySelectorAll('[data-g]').forEach(x=>x.classList.toggle('on',x===b));paint()});
@@ -429,7 +442,7 @@ function openEx(id,tab='sum'){const x=BYID[id];if(!x)return;const L=$('#layer');
  let range=90,metric='max';
  const H=exHistory(id);
  const render=()=>{
-  sh.innerHTML=`<div class="wrap"><div class="top" style="background:var(--bg)"><button class="iconbtn" id="xb" aria-label="חזרה">${ic('back')}</button><h1 style="font-size:20px">${esc(x.h)}</h1></div>
+  sh.innerHTML=`<div class="wrap"><div class="top" style="background:var(--bg)"><button class="iconbtn" id="xb" aria-label="חזרה">${ic('back')}</button><h1 style="font-size:20px;flex:1">${esc(x.h)}</h1><button class="addx big" id="exadd" aria-label="הוספה לאימון">${ic('plus')}</button></div>
   <div class="media split" id="md"><div class="anim" id="anim"></div><div class="amap">${window.Anatomy?Anatomy.svg(Anatomy.viewFor(x.p),x.p,x.s):''}</div>${x.img?`<div class="photo hidden" id="photo"><div class="f0" ${frame(x,0)}></div><div class="f1" ${frame(x,1)}></div></div>`:''}<button class="pp" id="pp" aria-label="השהיה">${ic('pause')}</button>${x.img?`<button class="mode" id="mode">צילום אמיתי</button>`:''}</div><div class="mlg"><span><i style="background:var(--mP)"></i>עובד בעיקר: <b>${x.p.map(m=>esc(MUS[m]||m)).join(', ')}</b></span>${x.s.length?`<span><i style="background:var(--mS)"></i>עוזרים: ${x.s.map(m=>esc(MUS[m]||m)).join(', ')}</span>`:''}</div>
   <div class="pad" style="padding-top:14px"><div style="font-size:22px;font-weight:800;line-height:1.2">${esc(x.h)}</div><div class="en mute sm" dir="ltr" style="text-align:right">${esc(x.n)}</div>
   
@@ -440,6 +453,7 @@ function openEx(id,tab='sum'){const x=BYID[id];if(!x)return;const L=$('#layer');
   if(!ctl){sh.querySelector('#anim').classList.add('hidden');const ph=sh.querySelector('#photo');if(ph)ph.classList.remove('hidden')}
   let photo=!ctl;const md=sh.querySelector('#md');
   $('#xb').onclick=()=>{if(ctl)ctl.stop();close()};
+  {const ea=sh.querySelector('#exadd');if(ea)ea.onclick=()=>addExMenu(id)}
   const pp=sh.querySelector('#pp');pp.onclick=()=>{let paused;if(photo){md.classList.toggle('paused');paused=md.classList.contains('paused')}else paused=ctl.toggle();pp.innerHTML=ic(paused?'play':'pause')};
   const mb=sh.querySelector('#mode');if(mb&&ctl)mb.onclick=()=>{photo=!photo;sh.querySelector('#anim').classList.toggle('hidden',photo);sh.querySelector('#photo').classList.toggle('hidden',!photo);mb.textContent=photo?'הדגמה מונפשת':'צילום אמיתי'};else if(mb)mb.remove();
   const aw=sh.querySelector('#addw');if(aw)aw.onclick=()=>{addToActive([id]);close();toast('התרגיל נוסף לאימון')};
